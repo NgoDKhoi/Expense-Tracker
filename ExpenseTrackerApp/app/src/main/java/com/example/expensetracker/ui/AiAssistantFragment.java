@@ -1,13 +1,17 @@
 package com.example.expensetracker.ui;
 
+import android.content.Context;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.text.InputType;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.AccelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -24,35 +28,41 @@ import androidx.core.graphics.ColorUtils;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-import androidx.core.widget.NestedScrollView;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.transition.AutoTransition;
+import androidx.transition.TransitionManager;
 
 import com.example.expensetracker.ExpenseTrackerApplication;
+import com.example.expensetracker.MainActivity;
 import com.example.expensetracker.R;
 import com.example.expensetracker.ui.adapter.ChatMessageAdapter;
 import com.example.expensetracker.ui.adapter.LeaderboardAdapter;
+import com.example.expensetracker.util.CurrencyFormatter;
 import com.example.expensetracker.viewmodel.GamificationViewModel;
-import com.example.expensetracker.viewmodel.GamificationViewModel.Mood;
 import com.example.expensetracker.viewmodel.GamificationViewModel.PiggyUiState;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import java.text.NumberFormat;
-import java.util.Locale;
-
 import javax.inject.Inject;
 
 /**
- * Dedicated full-screen overlay for the Virtual Piggy Pet & Gemini AI Chatbot.
+ * Messenger Chat Head-style floating popup for the Virtual Piggy Pet & Gemini AI Chatbot.
  */
 public class AiAssistantFragment extends Fragment {
 
     public static final String TAG = "AiAssistantFragment";
+    private static final String ARG_ANCHOR_RIGHT = "arg_anchor_right";
+    private static final float START_SCALE = 0.18f;
+    private static final float PIVOT_INSET_DP = 30f;
+    private static final long POP_IN_DURATION_MS = 240L;
+    private static final long POP_OUT_DURATION_MS = 180L;
+    private static final long SCRIM_DURATION_MS = 180L;
+    private static final long DRAWER_ANIM_MS = 180L;
 
     @Inject
     ViewModelProvider.Factory viewModelFactory;
@@ -60,7 +70,18 @@ public class AiAssistantFragment extends Fragment {
     private GamificationViewModel viewModel;
     private ChatMessageAdapter chatAdapter;
 
-    private NestedScrollView nsvPiggyScroll;
+    private View vAiScrim;
+    private LinearLayout llAiPopupContainer;
+    private ImageView ivChatTail;
+    private LinearLayout llChatWindowCard;
+    private FrameLayout flHeaderPiggyBadge;
+    private ImageView ivHeaderPiggy;
+    private TextView tvHeaderStreakPill;
+    private ImageView ivPiggyExpandChevron;
+    private TextView tvHeaderBudgetSummary;
+    private ProgressBar pbHeaderBudgetMini;
+    private LinearLayout llPiggyExpandedPanel;
+
     private TextView tvStreakCount;
     private TextView tvTotalSafeDays;
     private TextView tvPiggySpeech;
@@ -70,8 +91,29 @@ public class AiAssistantFragment extends Fragment {
     private TextView tvPiggyMoodStatus;
     private TextView tvDailyBudgetAmount;
     private ProgressBar pbDailyBudget;
+    private RecyclerView rvPiggyChat;
     private TextView tvTypingIndicator;
     private EditText etChatInput;
+
+    private boolean anchorRight = true;
+    private boolean isPiggyPanelExpanded = false;
+    private boolean isClosing = false;
+
+    public static AiAssistantFragment newInstance(boolean anchorRight) {
+        AiAssistantFragment fragment = new AiAssistantFragment();
+        Bundle args = new Bundle();
+        args.putBoolean(ARG_ANCHOR_RIGHT, anchorRight);
+        fragment.setArguments(args);
+        return fragment;
+    }
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (getArguments() != null) {
+            anchorRight = getArguments().getBoolean(ARG_ANCHOR_RIGHT, true);
+        }
+    }
 
     @Nullable
     @Override
@@ -83,19 +125,19 @@ public class AiAssistantFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        ViewCompat.setOnApplyWindowInsetsListener(view, (v, windowInsets) -> {
-            Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-            return WindowInsetsCompat.CONSUMED;
-        });
-
         ((ExpenseTrackerApplication) requireActivity().getApplication()).getAppComponent().inject(this);
         viewModel = new ViewModelProvider(requireActivity(), viewModelFactory).get(GamificationViewModel.class);
 
         bindViews(view);
-        setupChatRecyclerView(view);
+        applyTailAlignment();
+        setupInsets(view);
+        setupChatRecyclerView();
         setupInteractions(view);
         observeViewModel();
+
+        if (savedInstanceState == null) {
+            playEnterAnimation();
+        }
     }
 
     @Override
@@ -106,8 +148,56 @@ public class AiAssistantFragment extends Fragment {
         }
     }
 
+    public boolean isClosing() {
+        return isClosing;
+    }
+
+    /**
+     * Plays the reverse Messenger collapse animation back toward the docked chat head before popping.
+     */
+    public void dismissWithAnimation(@NonNull Runnable onFinished) {
+        if (isClosing) {
+            return;
+        }
+        isClosing = true;
+        hideSoftKeyboard();
+
+        if (llAiPopupContainer == null || vAiScrim == null) {
+            onFinished.run();
+            return;
+        }
+
+        vAiScrim.animate().cancel();
+        llAiPopupContainer.animate().cancel();
+
+        applyPivotFromAnchor();
+        vAiScrim.animate()
+                .alpha(0f)
+                .setDuration(160L)
+                .start();
+        llAiPopupContainer.animate()
+                .scaleX(START_SCALE)
+                .scaleY(START_SCALE)
+                .alpha(0f)
+                .setDuration(POP_OUT_DURATION_MS)
+                .setInterpolator(new AccelerateInterpolator(1.3f))
+                .withEndAction(onFinished)
+                .start();
+    }
+
     private void bindViews(@NonNull View view) {
-        nsvPiggyScroll = view.findViewById(R.id.nsv_piggy_scroll);
+        vAiScrim = view.findViewById(R.id.v_ai_scrim);
+        llAiPopupContainer = view.findViewById(R.id.ll_ai_popup_container);
+        ivChatTail = view.findViewById(R.id.iv_chat_tail);
+        llChatWindowCard = view.findViewById(R.id.ll_chat_window_card);
+        flHeaderPiggyBadge = view.findViewById(R.id.fl_header_piggy_badge);
+        ivHeaderPiggy = view.findViewById(R.id.iv_header_piggy);
+        tvHeaderStreakPill = view.findViewById(R.id.tv_header_streak_pill);
+        ivPiggyExpandChevron = view.findViewById(R.id.iv_piggy_expand_chevron);
+        tvHeaderBudgetSummary = view.findViewById(R.id.tv_header_budget_summary);
+        pbHeaderBudgetMini = view.findViewById(R.id.pb_header_budget_mini);
+        llPiggyExpandedPanel = view.findViewById(R.id.ll_piggy_expanded_panel);
+
         tvStreakCount = view.findViewById(R.id.tv_streak_count);
         tvTotalSafeDays = view.findViewById(R.id.tv_total_safe_days);
         tvPiggySpeech = view.findViewById(R.id.tv_piggy_speech);
@@ -117,21 +207,71 @@ public class AiAssistantFragment extends Fragment {
         tvPiggyMoodStatus = view.findViewById(R.id.tv_piggy_mood_status);
         tvDailyBudgetAmount = view.findViewById(R.id.tv_daily_budget_amount);
         pbDailyBudget = view.findViewById(R.id.pb_daily_budget);
+        rvPiggyChat = view.findViewById(R.id.rv_piggy_chat);
         tvTypingIndicator = view.findViewById(R.id.tv_piggy_typing_indicator);
         etChatInput = view.findViewById(R.id.et_chat_input);
     }
 
-    private void setupChatRecyclerView(@NonNull View view) {
-        RecyclerView rvChat = view.findViewById(R.id.rv_piggy_chat);
-        rvChat.setLayoutManager(new LinearLayoutManager(requireContext()));
-        rvChat.setNestedScrollingEnabled(false);
+    private void applyTailAlignment() {
+        if (ivChatTail == null) {
+            return;
+        }
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) ivChatTail.getLayoutParams();
+        int edgeOffset = dp(20);
+        if (anchorRight) {
+            params.gravity = Gravity.END;
+            params.setMarginStart(0);
+            params.setMarginEnd(edgeOffset);
+        } else {
+            params.gravity = Gravity.START;
+            params.setMarginStart(edgeOffset);
+            params.setMarginEnd(0);
+        }
+        ivChatTail.setLayoutParams(params);
+    }
+
+    private void setupInsets(@NonNull View rootView) {
+        ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, windowInsets) -> {
+            Insets sys = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+            boolean imeVisible = windowInsets.isVisible(WindowInsetsCompat.Type.ime());
+
+            if (llAiPopupContainer != null) {
+                int padTop = sys.top + dp(70);
+                int padLeft = sys.left + dp(12);
+                int padRight = sys.right + dp(12);
+                int padBottom = imeVisible ? ime.bottom + dp(8) : sys.bottom + dp(20);
+                llAiPopupContainer.setPadding(padLeft, padTop, padRight, padBottom);
+            }
+
+            if (imeVisible) {
+                if (isPiggyPanelExpanded) {
+                    setPiggyDrawerExpanded(false, false);
+                }
+                scrollToLatestMessage();
+            }
+            return WindowInsetsCompat.CONSUMED;
+        });
+    }
+
+    private void setupChatRecyclerView() {
+        LinearLayoutManager layoutManager = new LinearLayoutManager(requireContext());
+        layoutManager.setStackFromEnd(true);
+        rvPiggyChat.setLayoutManager(layoutManager);
         chatAdapter = new ChatMessageAdapter();
-        rvChat.setAdapter(chatAdapter);
+        rvPiggyChat.setAdapter(chatAdapter);
+        rvPiggyChat.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b < ob) {
+                scrollToLatestMessage();
+            }
+        });
     }
 
     private void setupInteractions(@NonNull View view) {
-        view.findViewById(R.id.btn_piggy_back).setOnClickListener(v ->
-                getParentFragmentManager().popBackStack());
+        vAiScrim.setOnClickListener(v -> requestClose());
+        view.findViewById(R.id.btn_piggy_close).setOnClickListener(v -> requestClose());
+        view.findViewById(R.id.ll_piggy_header_toggle).setOnClickListener(v ->
+                setPiggyDrawerExpanded(!isPiggyPanelExpanded, true));
 
         flPiggyAvatarContainer.setOnClickListener(v -> {
             flPiggyAvatarContainer.animate().cancel();
@@ -176,6 +316,87 @@ public class AiAssistantFragment extends Fragment {
         });
     }
 
+    private void playEnterAnimation() {
+        if (llAiPopupContainer == null || vAiScrim == null) {
+            return;
+        }
+        vAiScrim.setAlpha(0f);
+        llAiPopupContainer.setAlpha(0f);
+        llAiPopupContainer.post(() -> {
+            if (!isAdded() || llAiPopupContainer == null || vAiScrim == null) {
+                return;
+            }
+            applyPivotFromAnchor();
+            llAiPopupContainer.setScaleX(START_SCALE);
+            llAiPopupContainer.setScaleY(START_SCALE);
+
+            vAiScrim.animate()
+                    .alpha(1f)
+                    .setDuration(SCRIM_DURATION_MS)
+                    .start();
+            llAiPopupContainer.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .alpha(1f)
+                    .setDuration(POP_IN_DURATION_MS)
+                    .setInterpolator(new OvershootInterpolator(0.75f))
+                    .start();
+        });
+    }
+
+    private void applyPivotFromAnchor() {
+        if (llAiPopupContainer == null) {
+            return;
+        }
+        int width = llAiPopupContainer.getWidth();
+        float inset = dp(PIVOT_INSET_DP);
+        float pivotX = anchorRight ? Math.max(0f, width - inset) : inset;
+        llAiPopupContainer.setPivotX(pivotX);
+        llAiPopupContainer.setPivotY(0f);
+    }
+
+    private void setPiggyDrawerExpanded(boolean expanded, boolean animate) {
+        isPiggyPanelExpanded = expanded;
+        if (llPiggyExpandedPanel == null || ivPiggyExpandChevron == null) {
+            return;
+        }
+        if (animate && llChatWindowCard != null) {
+            AutoTransition transition = new AutoTransition();
+            transition.setDuration(DRAWER_ANIM_MS);
+            TransitionManager.beginDelayedTransition(llChatWindowCard, transition);
+        }
+        llPiggyExpandedPanel.setVisibility(expanded ? View.VISIBLE : View.GONE);
+        float targetRotation = expanded ? 180f : 0f;
+        if (animate) {
+            ivPiggyExpandChevron.animate().rotation(targetRotation).setDuration(DRAWER_ANIM_MS).start();
+        } else {
+            ivPiggyExpandChevron.setRotation(targetRotation);
+        }
+    }
+
+    private void requestClose() {
+        if (getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).closeAiAssistantOverlay();
+        } else {
+            dismissWithAnimation(() -> {
+                if (isAdded() && !getParentFragmentManager().isStateSaved()) {
+                    getParentFragmentManager().popBackStack();
+                }
+            });
+        }
+    }
+
+    private void hideSoftKeyboard() {
+        if (etChatInput == null || getContext() == null) {
+            return;
+        }
+        etChatInput.clearFocus();
+        InputMethodManager imm = (InputMethodManager) requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(etChatInput.getWindowToken(), 0);
+        }
+    }
+
     private void submitChatInput() {
         String text = etChatInput.getText() != null ? etChatInput.getText().toString().trim() : "";
         if (text.isEmpty()) {
@@ -189,8 +410,8 @@ public class AiAssistantFragment extends Fragment {
         PiggyUiState current = viewModel.getPiggyState().getValue();
         double currentLimit = current != null ? current.dailyLimit : GamificationViewModel.DEFAULT_DAILY_BUDGET_LIMIT;
 
-        int pad = Math.round(20 * requireContext().getResources().getDisplayMetrics().density);
-        int gap = Math.round(10 * requireContext().getResources().getDisplayMetrics().density);
+        int pad = dp(20);
+        int gap = dp(10);
 
         ScrollView scrollView = new ScrollView(requireContext());
         LinearLayout layout = new LinearLayout(requireContext());
@@ -266,7 +487,7 @@ public class AiAssistantFragment extends Fragment {
             inputLimit.setSelection(inputLimit.getText().length());
             Toast.makeText(
                     requireContext(),
-                    getString(R.string.piggy_wizard_suggested_msg, formatFullCurrency(suggested)),
+                    getString(R.string.piggy_wizard_suggested_msg, CurrencyFormatter.formatFull(requireContext(), suggested)),
                     Toast.LENGTH_SHORT
             ).show();
         });
@@ -309,8 +530,8 @@ public class AiAssistantFragment extends Fragment {
 
         viewModel.getChatMessages().observe(getViewLifecycleOwner(), messages -> {
             chatAdapter.submitMessages(messages);
-            if (messages != null && messages.size() > 1 && nsvPiggyScroll != null) {
-                nsvPiggyScroll.post(() -> nsvPiggyScroll.fullScroll(View.FOCUS_DOWN));
+            if (messages != null && !messages.isEmpty()) {
+                scrollToLatestMessage();
             }
         });
 
@@ -321,38 +542,52 @@ public class AiAssistantFragment extends Fragment {
         });
     }
 
+    private void scrollToLatestMessage() {
+        if (rvPiggyChat == null || chatAdapter == null) {
+            return;
+        }
+        int count = chatAdapter.getItemCount();
+        if (count > 0) {
+            rvPiggyChat.post(() -> rvPiggyChat.smoothScrollToPosition(count - 1));
+        }
+    }
+
     private void renderPiggyState(@Nullable PiggyUiState state) {
         if (state == null) {
             return;
         }
+        int moodColor = ContextCompat.getColor(requireContext(), PiggyMoodUiHelper.moodColorRes(state.mood));
+        int moodDrawable = PiggyMoodUiHelper.moodDrawableRes(state.mood);
+        ColorStateList moodTint = ColorStateList.valueOf(ColorUtils.setAlphaComponent(moodColor, 60));
+        ColorStateList barTint = ColorStateList.valueOf(moodColor);
+
+        String spentFormatted = CurrencyFormatter.formatFull(requireContext(), state.dailySpent);
+        String limitFormatted = CurrencyFormatter.formatFull(requireContext(), state.dailyLimit);
+        String budgetSummary = spentFormatted + " / " + limitFormatted;
+
+        // Compact Header Views
+        ivHeaderPiggy.setImageResource(moodDrawable);
+        ViewCompat.setBackgroundTintList(flHeaderPiggyBadge, moodTint);
+        tvHeaderStreakPill.setText(getString(R.string.piggy_header_streak_short, state.streakDays));
+        tvHeaderBudgetSummary.setText(budgetSummary);
+        pbHeaderBudgetMini.setProgress(state.budgetProgressPercent);
+        pbHeaderBudgetMini.setProgressTintList(barTint);
+
+        // Expandable Drawer Views
         tvStreakCount.setText(getString(R.string.piggy_streak_badge, state.streakDays));
         tvTotalSafeDays.setText(getString(R.string.piggy_total_days_badge, state.totalSafeDays));
         tvPiggySpeech.setText(state.speechBubbleText);
         tvPiggyLevelBadge.setText(LeaderboardAdapter.stageLabel(requireContext(), state.stage));
-
-        int moodColorRes = PiggyMoodUiHelper.moodColorRes(state.mood);
-        int moodColor = ContextCompat.getColor(requireContext(), moodColorRes);
-
-        ivPiggyAvatar.setImageResource(PiggyMoodUiHelper.moodDrawableRes(state.mood));
+        ivPiggyAvatar.setImageResource(moodDrawable);
         tvPiggyMoodStatus.setText(PiggyMoodUiHelper.moodTextRes(state.mood));
         tvPiggyMoodStatus.setTextColor(moodColor);
-
-        ViewCompat.setBackgroundTintList(
-                flPiggyAvatarContainer,
-                ColorStateList.valueOf(ColorUtils.setAlphaComponent(moodColor, 60))
-        );
+        ViewCompat.setBackgroundTintList(flPiggyAvatarContainer, moodTint);
         pbDailyBudget.setProgress(state.budgetProgressPercent);
-        pbDailyBudget.setProgressTintList(ColorStateList.valueOf(moodColor));
-
-        String spentFormatted = formatFullCurrency(state.dailySpent);
-        String limitFormatted = formatFullCurrency(state.dailyLimit);
-        tvDailyBudgetAmount.setText(spentFormatted + " / " + limitFormatted);
+        pbDailyBudget.setProgressTintList(barTint);
+        tvDailyBudgetAmount.setText(budgetSummary);
     }
 
-    private static String formatFullCurrency(double amount) {
-        NumberFormat format = NumberFormat.getNumberInstance(Locale.US);
-        format.setMinimumFractionDigits(0);
-        format.setMaximumFractionDigits(0);
-        return format.format(amount) + " ₫";
+    private int dp(float dp) {
+        return Math.round(dp * requireContext().getResources().getDisplayMetrics().density);
     }
 }

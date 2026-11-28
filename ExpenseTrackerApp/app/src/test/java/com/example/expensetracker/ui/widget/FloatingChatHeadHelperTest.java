@@ -57,10 +57,26 @@ public class FloatingChatHeadHelperTest {
     }
 
     @Test
+    public void computeDockTopY_addsTopInsetAndMarginSafely() {
+        assertEquals(124f, FloatingChatHeadHelper.computeDockTopY(100f, 24f), DELTA);
+        assertEquals(24f, FloatingChatHeadHelper.computeDockTopY(0f, 24f), DELTA);
+        assertEquals(24f, FloatingChatHeadHelper.computeDockTopY(-10f, 24f), DELTA);
+    }
+
+    @Test
     public void shouldShowChatHead_hidesWhenBackStackOrOnboardingActive() {
         assertTrue(FloatingChatHeadHelper.shouldShowChatHead(0, false));
         assertFalse(FloatingChatHeadHelper.shouldShowChatHead(1, false));
         assertFalse(FloatingChatHeadHelper.shouldShowChatHead(0, true));
         assertFalse(FloatingChatHeadHelper.shouldShowChatHead(2, true));
+    }
+
+    @Test
+    public void shouldShowChatHead_keepsBubbleVisibleOnlyWhileAiPopupExpanded() {
+        assertTrue(FloatingChatHeadHelper.shouldShowChatHead(1, false, true));
+        assertTrue(FloatingChatHeadHelper.shouldShowChatHead(0, false, false));
+        assertFalse(FloatingChatHeadHelper.shouldShowChatHead(2, false, true));
+        assertFalse(FloatingChatHeadHelper.shouldShowChatHead(1, true, true));
+        assertFalse(FloatingChatHeadHelper.shouldShowChatHead(1, false, false));
     }
 }

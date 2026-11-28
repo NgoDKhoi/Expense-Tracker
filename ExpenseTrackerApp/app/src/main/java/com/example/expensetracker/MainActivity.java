@@ -72,13 +72,21 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         View rootContainer = findViewById(R.id.main);
+        View pagerWrapper = findViewById(R.id.main_pager_wrapper);
         setupFloatingAiChatHead(rootContainer);
 
         ViewCompat.setOnApplyWindowInsetsListener(rootContainer, (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0);
+            if (pagerWrapper != null) {
+                pagerWrapper.setPadding(systemBars.left, systemBars.top, systemBars.right, 0);
+            }
             if (chatHeadHelper != null) {
-                chatHeadHelper.updateBottomInset(systemBars.bottom);
+                chatHeadHelper.updateSystemBarInsets(
+                        systemBars.left,
+                        systemBars.top,
+                        systemBars.right,
+                        systemBars.bottom
+                );
             }
             return insets;
         });
@@ -127,6 +135,10 @@ public class MainActivity extends AppCompatActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                if (isAiAssistantActive() && getSupportFragmentManager().getBackStackEntryCount() == 1) {
+                    closeAiAssistantOverlay();
+                    return;
+                }
                 if (getSupportFragmentManager().getBackStackEntryCount() > 0) {
                     getSupportFragmentManager().popBackStack();
                     return;
@@ -177,7 +189,10 @@ public class MainActivity extends AppCompatActivity {
 
         chatHeadHelper = new FloatingChatHeadHelper(aiChatHead, rootContainer, sharedPreferences);
         chatHeadHelper.attach();
-        aiChatHead.setOnClickListener(v -> openAiAssistantOverlay());
+        if (isAiAssistantActive()) {
+            chatHeadHelper.setDocked(true, false);
+        }
+        aiChatHead.setOnClickListener(v -> toggleAiAssistantOverlay());
 
         gamificationViewModel = new ViewModelProvider(this, viewModelFactory).get(GamificationViewModel.class);
         gamificationViewModel.getPiggyState().observe(this, this::renderChatHeadMood);
@@ -236,29 +251,72 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void toggleAiAssistantOverlay() {
+        if (isAiAssistantActive()) {
+            closeAiAssistantOverlay();
+        } else {
+            openAiAssistantOverlay();
+        }
+    }
+
     private void openAiAssistantOverlay() {
-        if (getSupportFragmentManager().findFragmentByTag(AiAssistantFragment.TAG) != null) {
+        if (isAiAssistantActive()) {
             return;
         }
+        boolean snapRight = chatHeadHelper == null || chatHeadHelper.isSnappedRight();
+        if (chatHeadHelper != null) {
+            chatHeadHelper.setDocked(true, true);
+        }
         getSupportFragmentManager().beginTransaction()
-                .setCustomAnimations(
-                        android.R.anim.fade_in,
-                        android.R.anim.fade_out,
-                        android.R.anim.fade_in,
-                        android.R.anim.fade_out
-                )
-                .add(android.R.id.content, new AiAssistantFragment(), AiAssistantFragment.TAG)
-                .addToBackStack(null)
+                .add(R.id.ai_chat_overlay_container, AiAssistantFragment.newInstance(snapRight), AiAssistantFragment.TAG)
+                .addToBackStack(AiAssistantFragment.TAG)
                 .commit();
+    }
+
+    public void closeAiAssistantOverlay() {
+        Fragment fragment = getSupportFragmentManager().findFragmentByTag(AiAssistantFragment.TAG);
+        if (!(fragment instanceof AiAssistantFragment)) {
+            if (chatHeadHelper != null) {
+                chatHeadHelper.setDocked(false, true);
+            }
+            return;
+        }
+        AiAssistantFragment aiFragment = (AiAssistantFragment) fragment;
+        if (aiFragment.isClosing()) {
+            return;
+        }
+        if (chatHeadHelper != null) {
+            chatHeadHelper.setDocked(false, true);
+        }
+        aiFragment.dismissWithAnimation(this::popAiAssistantBackStackSafely);
+    }
+
+    private void popAiAssistantBackStackSafely() {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        FragmentManager fm = getSupportFragmentManager();
+        if (!fm.isStateSaved() && fm.findFragmentByTag(AiAssistantFragment.TAG) != null) {
+            fm.popBackStack(AiAssistantFragment.TAG, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+        }
+    }
+
+    private boolean isAiAssistantActive() {
+        return getSupportFragmentManager().findFragmentByTag(AiAssistantFragment.TAG) != null;
     }
 
     private void updateChatHeadVisibility() {
         if (aiChatHead == null) {
             return;
         }
+        boolean aiExpanded = isAiAssistantActive();
+        if (!aiExpanded && chatHeadHelper != null && chatHeadHelper.isDocked()) {
+            chatHeadHelper.setDocked(false, false);
+        }
         boolean shouldShow = FloatingChatHeadHelper.shouldShowChatHead(
                 getSupportFragmentManager().getBackStackEntryCount(),
-                isOnboardingShowing
+                isOnboardingShowing,
+                aiExpanded
         );
         boolean wasVisible = aiChatHead.getVisibility() == View.VISIBLE;
         if (shouldShow) {

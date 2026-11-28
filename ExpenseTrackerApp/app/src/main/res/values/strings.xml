@@ -261,4 +261,8 @@
     <string name="dialog_delete_transaction_title">Delete this transaction?</string>
     <string name="dialog_delete_transaction_message">This transaction (%1$s) will be deleted and your wallet balance will update accordingly.</string>
     <string name="cd_ai_chat_head">Open AI Piggy Assistant</string>
+    <string name="piggy_chat_header_title">Piggy AI</string>
+    <string name="piggy_header_streak_short">🔥 %1$dd</string>
+    <string name="cd_close_ai_chat">Close AI chat</string>
+    <string name="cd_toggle_piggy_details">Toggle Piggy status and budget</string>
 </resources>

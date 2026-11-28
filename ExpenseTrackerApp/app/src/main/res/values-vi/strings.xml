@@ -234,4 +234,8 @@
     <string name="dialog_delete_transaction_title">Xoá giao dịch này?</string>
     <string name="dialog_delete_transaction_message">Giao dịch (%1$s) sẽ bị xoá và số dư ví sẽ được cập nhật lại.</string>
     <string name="cd_ai_chat_head">Mở Trợ lý AI Heo Tiết Kiệm</string>
+    <string name="piggy_chat_header_title">Heo Tiết Kiệm AI</string>
+    <string name="piggy_header_streak_short">🔥 %1$d ngày</string>
+    <string name="cd_close_ai_chat">Đóng khung chat AI</string>
+    <string name="cd_toggle_piggy_details">Mở rộng trạng thái Heo và hạn mức</string>
 </resources>

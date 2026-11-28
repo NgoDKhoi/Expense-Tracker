@@ -22,19 +22,26 @@ public class FloatingChatHeadHelper implements View.OnTouchListener {
     public static final float DEFAULT_Y_FRACTION = 0.72f;
 
     private static final float EDGE_MARGIN_DP = 12f;
+    private static final float DOCK_TOP_MARGIN_DP = 8f;
     private static final float PRESS_SCALE = 0.92f;
     private static final long PRESS_ANIM_MS = 80L;
     private static final long SNAP_ANIM_MS = 260L;
     private static final float SNAP_OVERSHOOT = 1.05f;
+    private static final float DOCK_OVERSHOOT = 0.85f;
 
     private final View targetView;
     private final View parentContainer;
     @Nullable
     private final SharedPreferences prefs;
     private final float marginPx;
+    private final float dockTopMarginPx;
     private final int touchSlop;
 
+    private int leftInsetPx = 0;
+    private int topInsetPx = 0;
+    private int rightInsetPx = 0;
     private int bottomInsetPx = 0;
+    private boolean isDocked = false;
     private boolean hasPositionedOnce = false;
     private int lastParentWidth = -1;
     private int lastParentHeight = -1;
@@ -55,6 +62,7 @@ public class FloatingChatHeadHelper implements View.OnTouchListener {
         this.prefs = prefs;
         float density = targetView.getResources().getDisplayMetrics().density;
         this.marginPx = EDGE_MARGIN_DP * density;
+        this.dockTopMarginPx = DOCK_TOP_MARGIN_DP * density;
         this.touchSlop = ViewConfiguration.get(targetView.getContext()).getScaledTouchSlop();
     }
 
@@ -84,7 +92,11 @@ public class FloatingChatHeadHelper implements View.OnTouchListener {
                 lastParentHeight = parentH;
                 lastViewWidth = viewW;
                 lastViewHeight = viewH;
-                applySavedPosition(false);
+                if (isDocked) {
+                    applyDockedPosition(false);
+                } else {
+                    applySavedPosition(false);
+                }
             }
         };
         parentContainer.addOnLayoutChangeListener(layoutListener);
@@ -92,17 +104,98 @@ public class FloatingChatHeadHelper implements View.OnTouchListener {
     }
 
     /**
+     * Updates all system-bar insets and re-clamps/repositions the bubble if not actively dragged.
+     */
+    public void updateSystemBarInsets(int left, int top, int right, int bottom) {
+        int normLeft = Math.max(0, left);
+        int normTop = Math.max(0, top);
+        int normRight = Math.max(0, right);
+        int normBottom = Math.max(0, bottom);
+        if (this.leftInsetPx == normLeft
+                && this.topInsetPx == normTop
+                && this.rightInsetPx == normRight
+                && this.bottomInsetPx == normBottom) {
+            return;
+        }
+        this.leftInsetPx = normLeft;
+        this.topInsetPx = normTop;
+        this.rightInsetPx = normRight;
+        this.bottomInsetPx = normBottom;
+        if (!isDragging && parentContainer.getWidth() > 0 && targetView.getWidth() > 0) {
+            if (isDocked) {
+                applyDockedPosition(false);
+            } else {
+                applySavedPosition(false);
+            }
+        }
+    }
+
+    /**
      * Updates the bottom system-bar inset and re-clamps the bubble if not actively dragged.
      */
     public void updateBottomInset(int bottomInsetPx) {
-        int normalized = Math.max(0, bottomInsetPx);
-        if (this.bottomInsetPx == normalized) {
+        updateSystemBarInsets(this.leftInsetPx, this.topInsetPx, this.rightInsetPx, bottomInsetPx);
+    }
+
+    public boolean isSnappedRight() {
+        return prefs == null || prefs.getBoolean(KEY_SNAP_RIGHT, DEFAULT_SNAP_RIGHT);
+    }
+
+    public boolean isDocked() {
+        return isDocked;
+    }
+
+    /**
+     * Docks the chat head to the top left/right corner above the popup chat window, or undocks
+     * it back to its persisted floating edge position.
+     */
+    public void setDocked(boolean docked, boolean animate) {
+        if (this.isDocked == docked) {
             return;
         }
-        this.bottomInsetPx = normalized;
-        if (!isDragging && parentContainer.getWidth() > 0 && targetView.getWidth() > 0) {
-            applySavedPosition(false);
+        this.isDocked = docked;
+        this.isDragging = false;
+        if (docked) {
+            applyDockedPosition(animate);
+        } else {
+            applySavedPosition(animate);
         }
+    }
+
+    /**
+     * Applies the top-docked position matching the current horizontal edge.
+     */
+    public void applyDockedPosition(boolean animate) {
+        int parentW = parentContainer.getWidth();
+        int parentH = parentContainer.getHeight();
+        int viewW = targetView.getWidth();
+        int viewH = targetView.getHeight();
+        if (parentW <= 0 || parentH <= 0 || viewW <= 0 || viewH <= 0) {
+            return;
+        }
+
+        float effLeft = Math.max(parentContainer.getPaddingLeft(), leftInsetPx);
+        float effTop = Math.max(parentContainer.getPaddingTop(), topInsetPx);
+        float effRight = Math.max(parentContainer.getPaddingRight(), rightInsetPx);
+
+        float targetX = computeSnapX(isSnappedRight(), marginPx, viewW, parentW, effLeft, effRight);
+        float targetY = computeDockTopY(effTop, dockTopMarginPx);
+
+        targetView.animate().cancel();
+        if (animate && hasPositionedOnce) {
+            targetView.animate()
+                    .x(targetX)
+                    .y(targetY)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(SNAP_ANIM_MS)
+                    .setInterpolator(new OvershootInterpolator(DOCK_OVERSHOOT))
+                    .start();
+        } else {
+            targetView.setX(targetX);
+            targetView.setY(targetY);
+        }
+        hasPositionedOnce = true;
     }
 
     /**
@@ -117,18 +210,22 @@ public class FloatingChatHeadHelper implements View.OnTouchListener {
             return;
         }
 
-        boolean snapRight = prefs == null || prefs.getBoolean(KEY_SNAP_RIGHT, DEFAULT_SNAP_RIGHT);
+        boolean snapRight = isSnappedRight();
         float yFraction = prefs != null ? prefs.getFloat(KEY_Y_FRACTION, DEFAULT_Y_FRACTION) : DEFAULT_Y_FRACTION;
 
-        float minY = computeMinY(parentContainer.getPaddingTop(), marginPx);
+        float effLeft = Math.max(parentContainer.getPaddingLeft(), leftInsetPx);
+        float effTop = Math.max(parentContainer.getPaddingTop(), topInsetPx);
+        float effRight = Math.max(parentContainer.getPaddingRight(), rightInsetPx);
+
+        float minY = computeMinY(effTop, marginPx);
         float maxY = computeMaxY(parentH, bottomInsetPx, viewH, marginPx, minY);
         float targetX = computeSnapX(
                 snapRight,
                 marginPx,
                 viewW,
                 parentW,
-                parentContainer.getPaddingLeft(),
-                parentContainer.getPaddingRight()
+                effLeft,
+                effRight
         );
         float targetY = resolveYFromFraction(yFraction, minY, maxY);
 
@@ -156,9 +253,13 @@ public class FloatingChatHeadHelper implements View.OnTouchListener {
         int viewW = v.getWidth();
         int viewH = v.getHeight();
 
-        float minX = parentContainer.getPaddingLeft() + marginPx;
-        float maxX = Math.max(minX, parentW - parentContainer.getPaddingRight() - viewW - marginPx);
-        float minY = computeMinY(parentContainer.getPaddingTop(), marginPx);
+        float effLeft = Math.max(parentContainer.getPaddingLeft(), leftInsetPx);
+        float effTop = Math.max(parentContainer.getPaddingTop(), topInsetPx);
+        float effRight = Math.max(parentContainer.getPaddingRight(), rightInsetPx);
+
+        float minX = effLeft + marginPx;
+        float maxX = Math.max(minX, parentW - effRight - viewW - marginPx);
+        float minY = computeMinY(effTop, marginPx);
         float maxY = computeMaxY(parentH, bottomInsetPx, viewH, marginPx, minY);
 
         switch (event.getActionMasked()) {
@@ -179,6 +280,9 @@ public class FloatingChatHeadHelper implements View.OnTouchListener {
                 return true;
 
             case MotionEvent.ACTION_MOVE:
+                if (isDocked) {
+                    return true;
+                }
                 float dx = event.getRawX() - downRawX;
                 float dy = event.getRawY() - downRawY;
                 if (!isDragging && (dx * dx + dy * dy) > (touchSlop * touchSlop)) {
@@ -192,7 +296,8 @@ public class FloatingChatHeadHelper implements View.OnTouchListener {
 
             case MotionEvent.ACTION_UP:
                 disallowParentIntercept(v, false);
-                if (!isDragging) {
+                if (isDocked || !isDragging) {
+                    isDragging = false;
                     v.animate()
                             .scaleX(1f)
                             .scaleY(1f)
@@ -202,15 +307,16 @@ public class FloatingChatHeadHelper implements View.OnTouchListener {
                     return true;
                 }
                 isDragging = false;
-                snapAndPersist(v, minY, maxY);
+                snapAndPersist(v, effLeft, effRight, minY, maxY);
                 return true;
 
             case MotionEvent.ACTION_CANCEL:
                 disallowParentIntercept(v, false);
-                if (isDragging) {
+                if (!isDocked && isDragging) {
                     isDragging = false;
-                    snapAndPersist(v, minY, maxY);
+                    snapAndPersist(v, effLeft, effRight, minY, maxY);
                 } else {
+                    isDragging = false;
                     v.animate().scaleX(1f).scaleY(1f).setDuration(PRESS_ANIM_MS).start();
                 }
                 return true;
@@ -220,23 +326,23 @@ public class FloatingChatHeadHelper implements View.OnTouchListener {
         }
     }
 
-    private void snapAndPersist(@NonNull View v, float minY, float maxY) {
+    private void snapAndPersist(@NonNull View v, float leftPad, float rightPad, float minY, float maxY) {
         int parentW = parentContainer.getWidth();
         int viewW = v.getWidth();
         boolean snapRight = shouldSnapRight(
                 v.getX(),
                 viewW,
                 parentW,
-                parentContainer.getPaddingLeft(),
-                parentContainer.getPaddingRight()
+                leftPad,
+                rightPad
         );
         float targetX = computeSnapX(
                 snapRight,
                 marginPx,
                 viewW,
                 parentW,
-                parentContainer.getPaddingLeft(),
-                parentContainer.getPaddingRight()
+                leftPad,
+                rightPad
         );
         float targetY = clamp(v.getY(), minY, maxY);
         float yFraction = computeYFraction(targetY, minY, maxY);
@@ -324,10 +430,30 @@ public class FloatingChatHeadHelper implements View.OnTouchListener {
         return minY + clampedFraction * Math.max(0f, maxY - minY);
     }
 
+    public static float computeDockTopY(float topInsetPx, float dockTopMarginPx) {
+        return Math.max(0f, topInsetPx) + Math.max(0f, dockTopMarginPx);
+    }
+
     /**
-     * Shows the global chat head only when no full-screen overlay fragment or onboarding dialog is active.
+     * Shows the global chat head only when no non-AI overlay fragment or onboarding dialog is active.
      */
     public static boolean shouldShowChatHead(int backStackEntryCount, boolean hasOnboardingDialog) {
-        return backStackEntryCount == 0 && !hasOnboardingDialog;
+        return shouldShowChatHead(backStackEntryCount, hasOnboardingDialog, false);
+    }
+
+    /**
+     * Keeps the chat head visible and docked when only the AI assistant popup is expanded,
+     * while hiding it whenever any other overlay or onboarding dialog covers the screen.
+     */
+    public static boolean shouldShowChatHead(int backStackEntryCount,
+                                             boolean hasOnboardingDialog,
+                                             boolean isAiChatExpanded) {
+        if (hasOnboardingDialog) {
+            return false;
+        }
+        if (isAiChatExpanded) {
+            return backStackEntryCount <= 1;
+        }
+        return backStackEntryCount == 0;
     }
 }
