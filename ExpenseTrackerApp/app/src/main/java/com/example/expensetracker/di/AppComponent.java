@@ -38,6 +38,10 @@ public interface AppComponent {
     // Background sync (used outside of injected classes: the worker and Application)
     SyncDataUseCase syncDataUseCase();
     WorkManagerSyncScheduler syncScheduler();
+
+    // Exchange rates for the display currency (CurrencyFormatter)
+    com.example.expensetracker.core.domain.repository.IExchangeRateRepository exchangeRates();
+    java.util.concurrent.ExecutorService executor();
     
     // Fragments
     void inject(AddTransactionFragment fragment);

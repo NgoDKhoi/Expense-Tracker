@@ -184,7 +184,6 @@
     <string name="leaderboard_your_rank_format">Hạng #%1$d</string>
     <string name="piggy_edit_limit_action">Đổi hạn mức</string>
     <string name="dialog_daily_limit_title">Hạn mức chi tiêu ngày</string>
-    <string name="dialog_daily_limit_hint">0 ₫</string>
     <string name="msg_daily_limit_updated">Đã cập nhật hạn mức chi tiêu ngày</string>
     <string name="msg_invalid_amount">Vui lòng nhập số tiền hợp lệ</string>
     <string name="piggy_chat_section_title">Trò chuyện cùng Heo AI</string>

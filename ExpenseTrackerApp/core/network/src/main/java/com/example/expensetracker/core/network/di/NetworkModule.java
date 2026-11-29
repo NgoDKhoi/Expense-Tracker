@@ -2,6 +2,7 @@ package com.example.expensetracker.core.network.di;
 
 import com.example.expensetracker.core.domain.repository.IAiChatRepository;
 import com.example.expensetracker.core.domain.repository.IAuthRepository;
+import com.example.expensetracker.core.domain.repository.IExchangeRateRepository;
 import com.example.expensetracker.core.domain.repository.ILeaderboardRepository;
 import com.example.expensetracker.core.domain.repository.ISyncRemote;
 import com.example.expensetracker.core.network.BuildConfig;
@@ -9,6 +10,8 @@ import com.example.expensetracker.core.network.ai.GeminiApi;
 import com.example.expensetracker.core.network.ai.GeminiChatRepositoryImpl;
 import com.example.expensetracker.core.network.auth.AuthRepositoryImpl;
 import com.example.expensetracker.core.network.auth.SupabaseAuthApi;
+import com.example.expensetracker.core.network.rates.ExchangeRateApi;
+import com.example.expensetracker.core.network.rates.ExchangeRateRepositoryImpl;
 import com.example.expensetracker.core.network.sync.LeaderboardRepositoryImpl;
 import com.example.expensetracker.core.network.sync.SupabaseSyncApi;
 import com.example.expensetracker.core.network.sync.SupabaseSyncRemote;
@@ -55,6 +58,22 @@ public abstract class NetworkModule {
     @Singleton
     static SupabaseSyncApi provideSupabaseSyncApi() {
         return retrofit(new GsonBuilder().serializeNulls().create()).create(SupabaseSyncApi.class);
+    }
+
+    @Binds
+    @Singleton
+    abstract IExchangeRateRepository bindExchangeRateRepository(ExchangeRateRepositoryImpl impl);
+
+    // Third-party host: plain client, so the Supabase apikey header is never sent there.
+    @Provides
+    @Singleton
+    static ExchangeRateApi provideExchangeRateApi() {
+        return new Retrofit.Builder()
+                .baseUrl("https://open.er-api.com/")
+                .client(new OkHttpClient.Builder().build())
+                .addConverterFactory(GsonConverterFactory.create(new Gson()))
+                .build()
+                .create(ExchangeRateApi.class);
     }
 
     @Provides

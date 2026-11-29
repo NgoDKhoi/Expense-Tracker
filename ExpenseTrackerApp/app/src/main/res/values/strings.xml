@@ -184,7 +184,6 @@
     <string name="leaderboard_your_rank_format">Rank #%1$d</string>
     <string name="piggy_edit_limit_action">Edit Cap</string>
     <string name="dialog_daily_limit_title">Daily Spending Cap</string>
-    <string name="dialog_daily_limit_hint">0 ₫</string>
     <string name="msg_daily_limit_updated">Daily spending cap updated</string>
     <string name="msg_invalid_amount">Please enter a valid amount</string>
     <string name="piggy_chat_section_title">Chat with Piggy AI</string>
@@ -221,13 +220,16 @@
     <string name="chart_legend_income">Thu nhập</string>
     <string name="chart_legend_expense">Chi tiêu</string>
     <string name="dialog_quick_settings_title">Cài đặt nhanh</string>
-    <string name="action_change_currency">Đổi ký hiệu tiền tệ (₫ / $ / €)</string>
+    <string name="action_change_currency">Đổi đơn vị tiền tệ (₫ / $ / €)</string>
     <string name="action_manage_categories">Quản lý Danh mục</string>
-    <string name="dialog_currency_title">Chọn ký hiệu tiền tệ</string>
+    <string name="dialog_currency_title">Chọn đơn vị tiền tệ</string>
     <string name="currency_option_vnd">₫ — Việt Nam Đồng</string>
     <string name="currency_option_usd">$ — US Dollar</string>
     <string name="currency_option_eur">€ — Euro</string>
-    <string name="msg_currency_updated">Đã đổi ký hiệu tiền tệ sang %1$s</string>
+    <string name="msg_currency_updated">Đã đổi đơn vị tiền tệ sang %1$s</string>
+    <!-- %1$s option label, %2$s symbol, %3$s VND amount, %4$s date or "estimated" -->
+    <string name="currency_rate_line">%1$s\n1 %2$s = %3$s (%4$s)</string>
+    <string name="currency_rate_estimated">tỉ giá ước tính</string>
     <string name="dialog_manage_categories_title">Quản lý Danh mục</string>
     <string name="action_add_category">+ Thêm danh mục</string>
     <string name="msg_default_category_protected">Danh mục mặc định không thể xoá</string>

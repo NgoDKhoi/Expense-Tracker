@@ -346,8 +346,9 @@ public class DashboardOverviewFragment extends Fragment {
         for (int i = 0; i < buckets.size(); i++) {
             HomeViewModel.TrendBucket bucket = buckets.get(i);
             labels.add(bucket.label);
-            incomeEntries.add(new BarEntry(i, (float) bucket.income));
-            expenseEntries.add(new BarEntry(i, (float) bucket.expense));
+            // In the display currency, so the Y axis reads in $/€ too.
+            incomeEntries.add(new BarEntry(i, (float) CurrencyFormatter.toDisplay(requireContext(), bucket.income)));
+            expenseEntries.add(new BarEntry(i, (float) CurrencyFormatter.toDisplay(requireContext(), bucket.expense)));
         }
 
         BarDataSet incomeSet = new BarDataSet(incomeEntries, getString(R.string.chart_legend_income));

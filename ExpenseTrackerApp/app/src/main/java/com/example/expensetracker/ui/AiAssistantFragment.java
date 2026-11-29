@@ -419,10 +419,15 @@ public class AiAssistantFragment extends Fragment {
         layout.setPadding(pad, gap, pad, 0);
         scrollView.addView(layout);
 
+        // Inputs are in the display currency; the limit itself is stored in VND.
+        final int decimalInput = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
+        final String symbol = CurrencyFormatter.getSymbol(requireContext());
+        final String shownLimit = CurrencyFormatter.formatInput(requireContext(), currentLimit);
+
         EditText inputLimit = new EditText(requireContext());
-        inputLimit.setInputType(InputType.TYPE_CLASS_NUMBER);
-        inputLimit.setHint(R.string.dialog_daily_limit_hint);
-        inputLimit.setText(String.valueOf(Math.round(currentLimit)));
+        inputLimit.setInputType(decimalInput);
+        inputLimit.setHint(CurrencyFormatter.inputHint(requireContext()));
+        inputLimit.setText(shownLimit);
         inputLimit.setSelection(inputLimit.getText().length());
         layout.addView(inputLimit);
 
@@ -434,17 +439,17 @@ public class AiAssistantFragment extends Fragment {
         layout.addView(tvWizardTitle);
 
         EditText etIncome = new EditText(requireContext());
-        etIncome.setInputType(InputType.TYPE_CLASS_NUMBER);
-        etIncome.setHint(R.string.piggy_wizard_income_hint);
+        etIncome.setInputType(decimalInput);
+        etIncome.setHint(getString(R.string.piggy_wizard_income_hint).replace(CurrencyFormatter.SYMBOL_VND, symbol));
         double monthIncome = viewModel.getCurrentMonthIncome();
         if (monthIncome > 0) {
-            etIncome.setText(String.valueOf(Math.round(monthIncome)));
+            etIncome.setText(CurrencyFormatter.formatInput(requireContext(), monthIncome));
         }
         layout.addView(etIncome);
 
         EditText etFixed = new EditText(requireContext());
-        etFixed.setInputType(InputType.TYPE_CLASS_NUMBER);
-        etFixed.setHint(R.string.piggy_wizard_fixed_hint);
+        etFixed.setInputType(decimalInput);
+        etFixed.setHint(getString(R.string.piggy_wizard_fixed_hint).replace(CurrencyFormatter.SYMBOL_VND, symbol));
         layout.addView(etFixed);
 
         final int[] selectedSavingPct = {20};
@@ -476,14 +481,14 @@ public class AiAssistantFragment extends Fragment {
         MaterialButton btnCalculate = new MaterialButton(requireContext());
         btnCalculate.setText(R.string.piggy_wizard_calc_btn);
         btnCalculate.setOnClickListener(v -> {
-            double income = parseDoubleOrZero(etIncome);
+            double income = CurrencyFormatter.toVnd(requireContext(), parseDoubleOrZero(etIncome));
             if (income <= 0) {
                 etIncome.setError(getString(R.string.msg_invalid_amount));
                 return;
             }
-            double fixed = parseDoubleOrZero(etFixed);
+            double fixed = CurrencyFormatter.toVnd(requireContext(), parseDoubleOrZero(etFixed));
             double suggested = GamificationViewModel.suggestDailyBudget(income, fixed, selectedSavingPct[0]);
-            inputLimit.setText(String.valueOf(Math.round(suggested)));
+            inputLimit.setText(CurrencyFormatter.formatInput(requireContext(), suggested));
             inputLimit.setSelection(inputLimit.getText().length());
             Toast.makeText(
                     requireContext(),
@@ -500,7 +505,9 @@ public class AiAssistantFragment extends Fragment {
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                     String raw = inputLimit.getText() != null ? inputLimit.getText().toString().trim() : "";
                     try {
-                        double parsed = Double.parseDouble(raw);
+                        double parsed = raw.equals(shownLimit)
+                                ? currentLimit // untouched: no rounding drift from the currency round-trip
+                                : CurrencyFormatter.toVnd(requireContext(), Double.parseDouble(raw));
                         if (parsed > 0) {
                             viewModel.setDailyBudgetLimit(parsed);
                             Toast.makeText(requireContext(), R.string.msg_daily_limit_updated, Toast.LENGTH_SHORT).show();

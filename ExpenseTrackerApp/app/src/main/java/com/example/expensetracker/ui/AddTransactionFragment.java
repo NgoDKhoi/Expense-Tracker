@@ -302,7 +302,7 @@ public class AddTransactionFragment extends Fragment {
         layout.addView(nameInput);
 
         final EditText balanceInput = new EditText(requireContext());
-        balanceInput.setHint("Initial Balance");
+        balanceInput.setHint("Initial Balance (" + CurrencyFormatter.getSymbol(requireContext()) + ")");
         balanceInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         layout.addView(balanceInput);
 
@@ -318,7 +318,7 @@ public class AddTransactionFragment extends Fragment {
             }
 
             try {
-                double balance = Double.parseDouble(balanceStr);
+                double balance = CurrencyFormatter.toVnd(requireContext(), Double.parseDouble(balanceStr));
                 WalletModel wallet = new WalletModel();
                 wallet.setName(name);
                 wallet.setInitialBalance(balance);

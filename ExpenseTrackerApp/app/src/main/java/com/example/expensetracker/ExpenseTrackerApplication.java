@@ -8,6 +8,7 @@ import com.example.expensetracker.di.AppModule;
 import com.example.expensetracker.di.DaggerAppComponent;
 import com.example.expensetracker.sync.NetworkChangeReceiver;
 import com.example.expensetracker.sync.WorkManagerSyncScheduler;
+import com.example.expensetracker.util.CurrencyFormatter;
 
 public class ExpenseTrackerApplication extends Application {
 
@@ -24,6 +25,8 @@ public class ExpenseTrackerApplication extends Application {
         WorkManagerSyncScheduler scheduler = appComponent.syncScheduler();
         scheduler.schedulePeriodic();
         NetworkChangeReceiver.register(this, scheduler);
+
+        CurrencyFormatter.refreshRatesIfStale(this, appComponent.exchangeRates(), appComponent.executor(), false);
     }
 
     public AppComponent getAppComponent() {

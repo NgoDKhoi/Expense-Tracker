@@ -159,9 +159,12 @@ public class WalletsFragment extends Fragment {
 
         final String[] selectedColor = {isEditing && walletToEdit.getColorHex() != null ? walletToEdit.getColorHex() : presetColors[0]};
 
+        final String shownBalance = isEditing ? CurrencyFormatter.formatInput(requireContext(), walletToEdit.getBalance()) : null;
+        ((com.google.android.material.textfield.TextInputLayout) dialogView.findViewById(R.id.til_wallet_balance))
+                .setSuffixText(CurrencyFormatter.getSymbol(requireContext()));
         if (isEditing) {
             etName.setText(walletToEdit.getName());
-            etBalance.setText(String.valueOf(walletToEdit.getBalance()));
+            etBalance.setText(shownBalance);
             btnDelete.setVisibility(View.VISIBLE);
             btnDelete.setOnClickListener(v -> {
                 deleteWalletUseCase.execute(walletToEdit.getId());
@@ -204,9 +207,11 @@ public class WalletsFragment extends Fragment {
             }
 
             double balance = 0.0;
-            if (!balanceStr.isEmpty()) {
+            if (isEditing && balanceStr.equals(shownBalance)) {
+                balance = walletToEdit.getBalance(); // untouched: no rounding drift from the currency round-trip
+            } else if (!balanceStr.isEmpty()) {
                 try {
-                    balance = Double.parseDouble(balanceStr);
+                    balance = CurrencyFormatter.toVnd(requireContext(), Double.parseDouble(balanceStr));
                 } catch (NumberFormatException e) {
                     etBalance.setError("Số dư không hợp lệ");
                     return;

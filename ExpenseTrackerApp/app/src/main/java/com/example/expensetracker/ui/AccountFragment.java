@@ -176,7 +176,16 @@ public class AccountFragment extends Fragment {
             tvCurrencyValue.setText(R.string.currency_option_eur);
         } else {
             tvCurrencyValue.setText(R.string.currency_option_vnd);
+            return;
         }
+        // e.g. "$ — US Dollar · 1 $ = 26,012 ₫ (30/11)"
+        long updatedAt = CurrencyFormatter.getRatesUpdatedAt(requireContext());
+        String rate = CurrencyFormatter.formatFullWithSymbol(
+                Math.round(CurrencyFormatter.vndPerUnit(requireContext(), symbol)), CurrencyFormatter.SYMBOL_VND);
+        String when = updatedAt > 0
+                ? new java.text.SimpleDateFormat("dd/MM", java.util.Locale.getDefault()).format(new java.util.Date(updatedAt))
+                : getString(R.string.currency_rate_estimated);
+        tvCurrencyValue.setText(getString(R.string.currency_rate_line, tvCurrencyValue.getText(), symbol, rate, when));
     }
 
     private void showCurrencyPickerDialog() {
@@ -204,6 +213,11 @@ public class AccountFragment extends Fragment {
                 .setSingleChoiceItems(labels, checkedItem, (dialog, which) -> {
                     String chosen = symbols[which];
                     CurrencyFormatter.setSymbol(requireContext(), chosen);
+                    if (!CurrencyFormatter.SYMBOL_VND.equals(chosen)) {
+                        com.example.expensetracker.di.AppComponent component =
+                                ((ExpenseTrackerApplication) requireActivity().getApplication()).getAppComponent();
+                        CurrencyFormatter.refreshRatesIfStale(requireContext(), component.exchangeRates(), component.executor(), true);
+                    }
                     renderCurrencySummary();
                     dialog.dismiss();
                     Toast.makeText(requireContext(),

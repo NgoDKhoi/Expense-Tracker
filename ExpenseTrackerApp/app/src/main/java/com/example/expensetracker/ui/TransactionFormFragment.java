@@ -102,6 +102,8 @@ public class TransactionFormFragment extends Fragment {
     private String currentTransactionType = "EXPENSE";
     private long defaultWalletId = -1;
     private double prefillAmount = 0.0;
+    // The prefilled amount as shown; if the user leaves it alone we save prefillAmount, not a rounded round-trip.
+    private String prefillAmountText;
     private String prefillNote;
     private Date selectedDate = new Date();
     private List<CategoryModel> cachedExpenseCategories = new ArrayList<>();
@@ -261,11 +263,10 @@ public class TransactionFormFragment extends Fragment {
 
         updatePreviewAndTypeToggleStyles();
 
+        etAmount.setHint(CurrencyFormatter.inputHint(requireContext()));
         if (prefillAmount > 0) {
-            String rawFormatted = prefillAmount == Math.floor(prefillAmount)
-                    ? String.valueOf((long) prefillAmount)
-                    : String.valueOf(prefillAmount);
-            etAmount.setText(rawFormatted);
+            prefillAmountText = CurrencyFormatter.formatInput(requireContext(), prefillAmount);
+            etAmount.setText(prefillAmountText);
             etAmount.setSelection(etAmount.getText().length());
         }
         if (prefillNote != null && !prefillNote.isEmpty()) {
@@ -443,7 +444,9 @@ public class TransactionFormFragment extends Fragment {
 
         double amount;
         try {
-            amount = Double.parseDouble(amountStr);
+            amount = amountStr.equals(prefillAmountText)
+                    ? prefillAmount
+                    : CurrencyFormatter.toVnd(requireContext(), Double.parseDouble(amountStr));
         } catch (NumberFormatException e) {
             etAmount.setError("Invalid number");
             return;
@@ -638,10 +641,8 @@ public class TransactionFormFragment extends Fragment {
                 AddTransactionViewModel.parseVoiceInput(spokenText, combined);
 
         if (parsed.amount > 0) {
-            String raw = parsed.amount == Math.floor(parsed.amount)
-                    ? String.valueOf((long) parsed.amount)
-                    : String.valueOf(parsed.amount);
-            etAmount.setText(raw);
+            // Spoken Vietnamese amounts are VND; show them in the display currency like everything else.
+            etAmount.setText(CurrencyFormatter.formatInput(requireContext(), parsed.amount));
             etAmount.setSelection(etAmount.getText().length());
         }
         if (parsed.note != null && !parsed.note.isEmpty()) {
