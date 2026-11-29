@@ -1,6 +1,7 @@
 package com.example.expensetracker.core.network.auth;
 
 import com.example.expensetracker.core.network.auth.dto.AuthResponse;
+import com.example.expensetracker.core.network.auth.dto.DisplayNameRequest;
 import com.example.expensetracker.core.network.auth.dto.EmailRequest;
 import com.example.expensetracker.core.network.auth.dto.PasswordRequest;
 import com.example.expensetracker.core.network.auth.dto.RefreshRequest;
@@ -41,6 +42,9 @@ public interface SupabaseAuthApi {
 
     @PUT("auth/v1/user")
     Call<Void> updateUser(@Header("Authorization") String bearerToken, @Body PasswordRequest body);
+
+    @PUT("auth/v1/user")
+    Call<AuthResponse.User> updateDisplayName(@Header("Authorization") String bearerToken, @Body DisplayNameRequest body);
 
     @GET("auth/v1/user")
     Call<AuthResponse.User> getUser(@Header("Authorization") String bearerToken);

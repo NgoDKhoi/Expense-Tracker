@@ -1,258 +1,449 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Settings sheet opened from the camera avatar, laid out like Locket's settings. Filled by AccountFragment. -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/background_dark"
-    android:clickable="true"
-    android:fillViewport="true"
-    android:fitsSystemWindows="true"
-    android:focusable="true">
+    android:layout_height="match_parent">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="@dimen/spacing_l">
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="40dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+        <View
+            android:layout_width="40dp"
+            android:layout_height="5dp"
+            android:layout_gravity="center_horizontal"
+            android:background="@drawable/bg_settings_grabber" />
 
-            <ImageButton
-                android:id="@+id/btn_account_back"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="-12dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/cd_back"
-                android:src="@drawable/ic_arrow_back"
-                app:tint="@color/white" />
+        <!-- Profile (signed in) or guest header -->
+        <FrameLayout
+            android:id="@+id/account_avatar"
+            android:layout_width="104dp"
+            android:layout_height="104dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="24dp"
+            android:background="@drawable/bg_settings_avatar_ring">
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/spacing_xs"
-                android:text="@string/title_settings"
+                android:id="@+id/tv_account_initial"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
                 android:textColor="@color/text_primary"
-                android:textSize="@dimen/text_size_title"
+                android:textSize="40sp"
                 android:textStyle="bold" />
-        </LinearLayout>
 
-        <TextView
-            android:id="@+id/tv_account_initial"
-            android:layout_width="84dp"
-            android:layout_height="84dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="@dimen/spacing_m"
-            android:background="@drawable/bg_avatar_circle"
-            android:gravity="center"
-            android:textColor="@color/white"
-            android:textSize="36sp"
-            android:textStyle="bold" />
+            <ImageView
+                android:id="@+id/iv_account_guest"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_person"
+                android:visibility="gone"
+                app:tint="#9E9E9E" />
+        </FrameLayout>
 
         <TextView
             android:id="@+id/tv_account_name"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="@dimen/spacing_m"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
             android:textColor="@color/text_primary"
-            android:textSize="@dimen/text_size_title"
+            android:textSize="26sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tv_account_email"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="@dimen/spacing_xs"
+            android:layout_marginTop="4dp"
             android:gravity="center"
             android:textColor="@color/text_secondary"
             android:textSize="@dimen/text_size_body_small" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_account_sign_in"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="@dimen/spacing_m"
-            android:paddingHorizontal="24dp"
-            android:text="@string/action_sign_in_or_up"
-            android:textColor="@color/white"
-            android:visibility="gone"
-            app:backgroundTint="@color/expense_orange"
-            app:cornerRadius="@dimen/radius_pill" />
-
+        <!-- Guest: sign-in call to action -->
         <LinearLayout
-            android:id="@+id/ll_account_sync_section"
+            android:id="@+id/card_sign_in"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_horizontal"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_m"
-                android:gravity="center"
-                android:text="@string/account_local_data_note"
-                android:textColor="@color/text_secondary"
-                android:textSize="@dimen/text_size_body_small" />
-
-            <TextView
-                android:id="@+id/tv_sync_status"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_s"
-                android:gravity="center"
-                android:lineSpacingExtra="4dp"
-                android:textColor="@color/text_primary"
-                android:textSize="@dimen/text_size_body_small" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_sync_now"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:text="@string/btn_sync_now"
-                android:textColor="@color/expense_orange" />
-        </LinearLayout>
-
-        <!-- App Settings Section -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_l"
-            android:layout_marginBottom="@dimen/spacing_s"
-            android:text="@string/settings_section_title"
-            android:textAllCaps="true"
-            android:textColor="@color/text_secondary"
-            android:textSize="@dimen/text_size_caption"
-            android:textStyle="bold" />
-
-        <androidx.cardview.widget.CardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:cardBackgroundColor="@color/card_dark"
-            app:cardCornerRadius="@dimen/radius_l"
-            app:cardElevation="2dp">
+            android:layout_marginTop="24dp"
+            android:background="@drawable/bg_settings_banner"
+            android:orientation="vertical"
+            android:padding="18dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_settings_icon_tile"
+                    android:importantForAccessibility="no"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_set_cloud_up"
+                    app:tint="@color/colorAccent" />
 
                 <LinearLayout
-                    android:id="@+id/row_setting_currency"
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackground"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="@dimen/spacing_m">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/settings_currency_title"
-                            android:textColor="@color/text_primary"
-                            android:textSize="@dimen/text_size_body"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tv_setting_currency_value"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="@dimen/text_size_caption" />
-                    </LinearLayout>
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
                     <TextView
-                        android:id="@+id/tv_setting_currency_badge"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:background="@drawable/bg_glass_pill"
-                        android:gravity="center"
-                        android:textColor="@color/expense_orange"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:background="@color/divider_dark" />
-
-                <LinearLayout
-                    android:id="@+id/row_setting_categories"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackground"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="@dimen/spacing_m">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:text="@string/settings_guest_cta_title"
+                        android:textColor="@color/text_primary"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/settings_categories_title"
-                            android:textColor="@color/text_primary"
-                            android:textSize="@dimen/text_size_body"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tv_setting_categories_count"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="@dimen/text_size_caption" />
-                    </LinearLayout>
-
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_add"
-                        app:tint="@color/text_secondary" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/settings_guest_cta_desc"
+                        android:textColor="#D7CCC8"
+                        android:textSize="@dimen/text_size_body_small" />
                 </LinearLayout>
             </LinearLayout>
-        </androidx.cardview.widget.CardView>
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_marginTop="@dimen/spacing_l"
-            android:layout_weight="1" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_account_sign_in"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="14dp"
+                android:backgroundTint="@color/colorAccent"
+                android:text="@string/action_sign_in_or_up"
+                android:textColor="@color/white"
+                android:textSize="@dimen/text_size_body"
+                android:textStyle="bold"
+                app:cornerRadius="@dimen/radius_pill" />
+        </LinearLayout>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_sign_out"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+        <!-- Quick actions -->
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="@dimen/button_height_standard"
-            android:text="@string/btn_sign_out"
-            android:textColor="@color/expense_orange"
-            app:strokeColor="@color/expense_orange" />
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:orientation="horizontal">
+
+            <include
+                android:id="@+id/quick_sync"
+                layout="@layout/item_settings_quick" />
+
+            <include
+                android:id="@+id/quick_csv"
+                layout="@layout/item_settings_quick" />
+
+            <include
+                android:id="@+id/quick_widget"
+                layout="@layout/item_settings_quick" />
+
+            <include
+                android:id="@+id/quick_share"
+                layout="@layout/item_settings_quick" />
+        </LinearLayout>
+
+        <!-- Backup status (Locket: "Claim your username") -->
+        <LinearLayout
+            android:id="@+id/card_backup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:background="@drawable/bg_settings_group"
+            android:foreground="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="16dp">
+
+            <ImageView
+                android:id="@+id/iv_backup_icon"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_settings_quick"
+                android:importantForAccessibility="no"
+                android:padding="12dp"
+                android:src="@drawable/ic_set_cloud_check" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_backup_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_backup_detail"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="@dimen/text_size_body" />
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_set_chevron"
+                app:tint="#6E6E6E" />
+        </LinearLayout>
+
+        <!-- Piggy pet (Locket: Locket Gold banner) -->
+        <LinearLayout
+            android:id="@+id/card_piggy"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_settings_banner"
+            android:foreground="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="16dp">
+
+            <ImageView
+                android:id="@+id/iv_piggy_mood"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:background="@drawable/bg_settings_icon_tile"
+                android:importantForAccessibility="no"
+                android:padding="8dp"
+                android:src="@drawable/ic_piggy_happy" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_piggy_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/colorAccent"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_piggy_detail"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="#D7CCC8"
+                    android:textSize="@dimen/text_size_body_small" />
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_set_chevron"
+                app:tint="#6E6E6E" />
+        </LinearLayout>
+
+        <!-- Widget -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
+
+            <TextView
+                style="@style/TextAppearance.ExpenseTracker.SettingsSection"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_section_widget" />
+
+            <TextView
+                android:id="@+id/btn_widget_howto"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:minHeight="48dp"
+                android:gravity="center_vertical"
+                android:text="@string/settings_widget_howto"
+                android:textColor="@color/colorAccent"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="7dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_settings_group"
+                android:orientation="vertical"
+                android:padding="10dp">
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="130dp"
+                    android:importantForAccessibility="no"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/bg_default_receipt_expense" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center"
+                    android:text="@string/settings_widget_preview"
+                    android:textColor="#D0D0D0"
+                    android:textSize="@dimen/text_size_body_small" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/btn_widget_add"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="7dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_settings_group"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="10dp">
+
+                <ImageView
+                    android:layout_width="84dp"
+                    android:layout_height="84dp"
+                    android:background="@drawable/bg_settings_add_widget"
+                    android:importantForAccessibility="no"
+                    android:padding="24dp"
+                    android:src="@drawable/ic_add"
+                    app:tint="@color/colorAccent" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/settings_widget_add"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Spending -->
+        <TextView
+            style="@style/TextAppearance.ExpenseTracker.SettingsSection"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:paddingStart="8dp"
+            android:text="@string/settings_section_spending" />
+
+        <LinearLayout
+            style="@style/Widget.ExpenseTracker.SettingsGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <include android:id="@+id/row_currency" layout="@layout/item_settings_row" />
+            <include android:id="@+id/row_daily_limit" layout="@layout/item_settings_row" />
+            <include android:id="@+id/row_categories" layout="@layout/item_settings_row" />
+            <include android:id="@+id/row_export" layout="@layout/item_settings_row" />
+        </LinearLayout>
+
+        <!-- Account (signed in only) -->
+        <LinearLayout
+            android:id="@+id/section_account"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/TextAppearance.ExpenseTracker.SettingsSection"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:paddingStart="8dp"
+                android:text="@string/settings_section_account" />
+
+            <LinearLayout
+                style="@style/Widget.ExpenseTracker.SettingsGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <include android:id="@+id/row_name" layout="@layout/item_settings_row" />
+                <include android:id="@+id/row_password" layout="@layout/item_settings_row" />
+                <include android:id="@+id/row_email" layout="@layout/item_settings_row" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Support -->
+        <TextView
+            style="@style/TextAppearance.ExpenseTracker.SettingsSection"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:paddingStart="8dp"
+            android:text="@string/settings_section_support" />
+
+        <LinearLayout
+            style="@style/Widget.ExpenseTracker.SettingsGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <include android:id="@+id/row_report" layout="@layout/item_settings_row" />
+            <include android:id="@+id/row_suggest" layout="@layout/item_settings_row" />
+        </LinearLayout>
+
+        <!-- About -->
+        <TextView
+            style="@style/TextAppearance.ExpenseTracker.SettingsSection"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:paddingStart="8dp"
+            android:text="@string/settings_section_about" />
+
+        <LinearLayout
+            style="@style/Widget.ExpenseTracker.SettingsGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <include android:id="@+id/row_share" layout="@layout/item_settings_row" />
+            <include android:id="@+id/row_version" layout="@layout/item_settings_row" />
+        </LinearLayout>
+
+        <!-- Sign out (signed in only) -->
+        <LinearLayout
+            android:id="@+id/section_sign_out"
+            style="@style/Widget.ExpenseTracker.SettingsGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp">
+
+            <include android:id="@+id/row_sign_out" layout="@layout/item_settings_row" />
+        </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

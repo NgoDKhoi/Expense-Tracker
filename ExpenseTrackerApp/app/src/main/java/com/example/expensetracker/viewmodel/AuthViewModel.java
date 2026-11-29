@@ -9,6 +9,7 @@ import com.example.expensetracker.core.domain.Result;
 import com.example.expensetracker.core.domain.model.UserModel;
 import com.example.expensetracker.core.domain.repository.ISyncScheduler;
 import com.example.expensetracker.core.domain.usecase.CompleteGoogleSignInUseCase;
+import com.example.expensetracker.core.domain.usecase.UpdateProfileUseCase;
 import com.example.expensetracker.core.domain.usecase.GetCurrentUserUseCase;
 import com.example.expensetracker.core.domain.usecase.GetSyncStatusUseCase;
 import com.example.expensetracker.core.domain.usecase.ResetPasswordUseCase;
@@ -61,8 +62,11 @@ public class AuthViewModel extends ViewModel {
     private final GetSyncStatusUseCase getSyncStatusUseCase;
     private final VerifySignUpUseCase verifySignUpUseCase;
     private final CompleteGoogleSignInUseCase completeGoogleSignInUseCase;
+    private final UpdateProfileUseCase updateProfileUseCase;
 
     private final MutableLiveData<Result<UserModel>> authState = new MutableLiveData<>();
+    // Settings page: display name and password changes (data unused for the password).
+    private final MutableLiveData<Result<?>> profileState = new MutableLiveData<>();
     private final MutableLiveData<Result<String>> resetState = new MutableLiveData<>();
     private final MutableLiveData<Result<Void>> signOutState = new MutableLiveData<>();
     private final MutableLiveData<Result<Void>> syncNowState = new MutableLiveData<>();
@@ -83,7 +87,8 @@ public class AuthViewModel extends ViewModel {
                          SyncDataUseCase syncDataUseCase,
                          GetSyncStatusUseCase getSyncStatusUseCase,
                          VerifySignUpUseCase verifySignUpUseCase,
-                         CompleteGoogleSignInUseCase completeGoogleSignInUseCase) {
+                         CompleteGoogleSignInUseCase completeGoogleSignInUseCase,
+                         UpdateProfileUseCase updateProfileUseCase) {
         this.signInUseCase = signInUseCase;
         this.signUpUseCase = signUpUseCase;
         this.resetPasswordUseCase = resetPasswordUseCase;
@@ -95,6 +100,22 @@ public class AuthViewModel extends ViewModel {
         this.getSyncStatusUseCase = getSyncStatusUseCase;
         this.verifySignUpUseCase = verifySignUpUseCase;
         this.completeGoogleSignInUseCase = completeGoogleSignInUseCase;
+        this.updateProfileUseCase = updateProfileUseCase;
+    }
+
+    /** Result of the latest display name or password change; null until one runs. */
+    public LiveData<Result<?>> getProfileState() {
+        return profileState;
+    }
+
+    public void changeDisplayName(String displayName) {
+        profileState.setValue(Result.loading());
+        executor.execute(() -> profileState.postValue(updateProfileUseCase.changeDisplayName(displayName)));
+    }
+
+    public void changePassword(String newPassword, String confirmPassword) {
+        profileState.setValue(Result.loading());
+        executor.execute(() -> profileState.postValue(updateProfileUseCase.changePassword(newPassword, confirmPassword)));
     }
 
     public LiveData<Result<UserModel>> getAuthState() {

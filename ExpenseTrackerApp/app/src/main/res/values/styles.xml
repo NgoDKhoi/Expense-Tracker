@@ -93,4 +93,28 @@
         <item name="cornerRadius">@dimen/radius_pill</item>
         <item name="rippleColor">@color/surface_glass</item>
     </style>
+
+    <!-- Settings sheet (AccountFragment): like the auth sheet but opaque, so the camera UI doesn't show through. -->
+    <style name="ThemeOverlay.ExpenseTracker.SettingsSheet" parent="ThemeOverlay.ExpenseTracker.AuthSheet">
+        <item name="bottomSheetStyle">@style/Widget.ExpenseTracker.SettingsSheet</item>
+    </style>
+
+    <style name="Widget.ExpenseTracker.SettingsSheet" parent="Widget.ExpenseTracker.AuthSheet">
+        <item name="backgroundTint">@color/background_dark</item>
+    </style>
+
+    <!-- Settings sheet (AccountFragment) -->
+    <style name="TextAppearance.ExpenseTracker.SettingsSection" parent="">
+        <item name="android:textColor">#9E9E9E</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:paddingBottom">10dp</item>
+    </style>
+
+    <style name="Widget.ExpenseTracker.SettingsGroup" parent="">
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/bg_settings_group</item>
+        <item name="android:divider">@drawable/bg_settings_divider</item>
+        <item name="android:showDividers">middle</item>
+    </style>
 </resources>

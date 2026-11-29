@@ -9,6 +9,7 @@ import com.example.expensetracker.core.domain.model.UserModel;
 import com.example.expensetracker.core.domain.repository.IAuthRepository;
 import com.example.expensetracker.core.network.BuildConfig;
 import com.example.expensetracker.core.network.auth.dto.AuthResponse;
+import com.example.expensetracker.core.network.auth.dto.DisplayNameRequest;
 import com.example.expensetracker.core.network.auth.dto.EmailRequest;
 import com.example.expensetracker.core.network.auth.dto.PasswordRequest;
 import com.example.expensetracker.core.network.auth.dto.RefreshRequest;
@@ -217,6 +218,22 @@ public class AuthRepositoryImpl implements IAuthRepository {
             Response<Void> response = api.updateUser("Bearer " + token.getData(), new PasswordRequest(newPassword)).execute();
             if (!response.isSuccessful()) return Result.error(errorMessage(response), null);
             return Result.success(null);
+        } catch (IOException e) {
+            return Result.error(AuthErrorMapper.NETWORK, e);
+        }
+    }
+
+    @Override
+    public Result<UserModel> updateDisplayName(String displayName) {
+        Result<String> token = getValidAccessToken();
+        if (!token.isSuccess()) return Result.error(token.getMessage(), token.getException());
+        if (token.getData() == null) return Result.error("Phiên đăng nhập đã hết, vui lòng thử lại", null);
+        try {
+            Response<AuthResponse.User> response = api.updateDisplayName(
+                    "Bearer " + token.getData(), new DisplayNameRequest(displayName)).execute();
+            if (!response.isSuccessful()) return Result.error(errorMessage(response), null);
+            prefs.edit().putString(KEY_DISPLAY_NAME, displayName).apply();
+            return Result.success(getCurrentUser());
         } catch (IOException e) {
             return Result.error(AuthErrorMapper.NETWORK, e);
         }

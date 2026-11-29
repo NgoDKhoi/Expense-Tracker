@@ -11,7 +11,6 @@
     <string name="title_history">Transaction History</string>
     <string name="title_wallets">Wallets</string>
     <string name="title_photos">Receipt Photos</string>
-    <string name="title_settings">Settings</string>
     <string name="title_ai">AI Assistant</string>
 
     <!-- Actions & Buttons -->
@@ -129,7 +128,6 @@
     <string name="msg_code_resent">Code sent again</string>
     <string name="msg_email_confirmed">Email confirmed</string>
     <string name="msg_password_changed">Password changed</string>
-    <string name="account_local_data_note">Your expenses are backed up to your account and sync when online.</string>
     <string name="btn_sign_out">Sign out</string>
     <string name="dialog_sign_out_title">Sign out?</string>
     <string name="dialog_sign_out_message">Data will be removed from this device. Sign in again to restore it from the backup. Receipt photos are not backed up yet and will be lost.</string>
@@ -144,11 +142,6 @@
     <string name="action_merge">Add them</string>
     <string name="action_discard_local">No, remove them</string>
     <string name="sync_just_now">just now</string>
-    <string name="sync_never">Never synced</string>
-    <string name="sync_last">Last synced: %1$s</string>
-    <string name="sync_all_backed_up">All changes are backed up</string>
-    <string name="sync_pending">%1$d changes waiting to back up</string>
-    <string name="btn_sync_now">Sync now</string>
     <string name="msg_syncing">Syncing…</string>
     <string name="msg_sync_done">Synced</string>
     <string name="cd_back">Back</string>
@@ -253,11 +246,7 @@
     <string name="msg_save_image_failed">Could not save image</string>
     <string name="action_back_to_camera">Camera</string>
     <string name="action_close_detail">Close</string>
-    <string name="settings_section_title">Settings</string>
-    <string name="account_guest_name">Guest</string>
     <string name="action_sign_in_or_up">Sign in / Create account</string>
-    <string name="settings_currency_title">Display Currency</string>
-    <string name="settings_categories_title">Manage Categories</string>
     <string name="settings_categories_count">%1$d categories</string>
     <string name="action_delete_transaction">Delete transaction</string>
     <string name="dialog_delete_transaction_title">Delete this transaction?</string>
@@ -276,4 +265,69 @@
     <string name="widget_today_with_limit">Hôm nay: %1$s / %2$s</string>
     <string name="widget_empty_title">Chưa có giao dịch</string>
     <string name="widget_empty_desc">Chạm nút camera để ghi khoản đầu tiên</string>
+    <!-- Settings sheet (Locket-style) -->
+    <string name="settings_guest_title">Chế độ khách</string>
+    <string name="settings_guest_desc">Dữ liệu chỉ nằm trên máy này</string>
+    <string name="settings_guest_cta_title">Sao lưu chi tiêu và ảnh hóa đơn</string>
+    <string name="settings_guest_cta_desc">Đăng nhập để không mất dữ liệu và dùng trên nhiều máy</string>
+    <string name="settings_quick_sync">Đồng bộ</string>
+    <string name="settings_quick_csv">Xuất CSV</string>
+    <string name="settings_quick_widget">Thêm widget</string>
+    <string name="settings_quick_share">Chia sẻ app</string>
+    <string name="settings_backup_ok">Đã sao lưu</string>
+    <!-- %d changes not backed up yet -->
+    <string name="settings_backup_pending">%d thay đổi chưa sao lưu</string>
+    <string name="settings_backup_never">Chưa đồng bộ lần nào</string>
+    <!-- %s relative time, e.g. "2 phút trước" -->
+    <string name="settings_backup_detail">Đồng bộ %s · cả ảnh hóa đơn</string>
+    <string name="settings_backup_tap">Chạm để đồng bộ ngay</string>
+    <!-- %d streak days -->
+    <string name="settings_piggy_title">Heo ảo · chuỗi %d ngày</string>
+    <!-- %1$s spent today, %2$s daily limit -->
+    <string name="settings_piggy_detail">Hôm nay đã chi %1$s / %2$s</string>
+    <string name="settings_section_widget">Widget màn hình chính</string>
+    <string name="settings_widget_howto">Cách thêm</string>
+    <string name="settings_widget_preview">Hóa đơn mới nhất</string>
+    <string name="settings_widget_add">Thêm ra màn hình</string>
+    <string name="settings_widget_howto_title">Thêm widget ra màn hình chính</string>
+    <string name="settings_widget_howto_steps">1. Giữ tay lên chỗ trống ở màn hình chính.
+2. Chọn "Widgets" (Tiện ích).
+3. Tìm "Expense Tracker", giữ và kéo widget ra màn hình.
+
+Widget hiện ảnh hóa đơn mới nhất, tổng chi hôm nay và nút chụp nhanh.</string>
+    <string name="settings_section_spending">Chi tiêu</string>
+    <string name="settings_row_currency">Đơn vị tiền tệ</string>
+    <string name="settings_row_daily_limit">Hạn mức chi mỗi ngày</string>
+    <string name="settings_row_categories">Danh mục</string>
+    <string name="settings_row_export">Xuất dữ liệu (CSV)</string>
+    <string name="settings_section_account">Tài khoản</string>
+    <string name="settings_row_name">Đổi tên hiển thị</string>
+    <string name="settings_row_password">Đổi mật khẩu</string>
+    <string name="settings_row_email">Email</string>
+    <string name="settings_section_support">Hỗ trợ</string>
+    <string name="settings_row_report">Báo lỗi</string>
+    <string name="settings_row_suggest">Góp ý tính năng</string>
+    <string name="settings_section_about">Giới thiệu</string>
+    <string name="settings_row_share">Chia sẻ ứng dụng</string>
+    <string name="settings_row_version">Phiên bản</string>
+    <string name="settings_row_sign_out">Đăng xuất</string>
+    <string name="settings_name_hint">Tên hiển thị</string>
+    <string name="settings_password_new">Mật khẩu mới</string>
+    <string name="settings_password_confirm">Nhập lại mật khẩu mới</string>
+    <string name="settings_name_updated">Đã đổi tên hiển thị</string>
+    <string name="settings_password_updated">Đã đổi mật khẩu</string>
+    <string name="settings_share_text">Mình đang dùng Expense Tracker để ghi chi tiêu bằng ảnh, kiểu Locket. Thử xem!</string>
+    <string name="settings_report_subject">[Expense Tracker] Báo lỗi</string>
+    <string name="settings_suggest_subject">[Expense Tracker] Góp ý tính năng</string>
+    <!-- %1$s app version, %2$s Android version, %3$s device model -->
+    <string name="settings_report_body">
+
+---
+Phiên bản app: %1$s
+Android: %2$s
+Thiết bị: %3$s</string>
+    <string name="settings_no_email_app">Máy chưa có ứng dụng email</string>
+    <!-- Address that receives bug reports and suggestions; empty = the user picks the recipient. -->
+    <string name="support_email" translatable="false"></string>
+    <string name="settings_saving">Đang lưu…</string>
 </resources>

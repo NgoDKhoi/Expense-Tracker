@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1px line between rows of a settings group, inset past the icon. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:insetLeft="52dp">
+    <shape>
+        <solid android:color="#2A2A2A" />
+        <size android:height="1dp" />
+    </shape>
+</inset>

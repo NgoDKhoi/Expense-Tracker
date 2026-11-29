@@ -116,6 +116,34 @@ public class AuthRepositoryCodeTest {
     }
 
     @Test
+    public void updateDisplayName_savesNewNameLocally_andKeepsUsername() throws IOException {
+        prefs.edit().putString("access_token", "tok").putString("refresh_token", "r")
+                .putLong("expires_at", NOW / 1000 + 3600).putString("user_id", "u1")
+                .putString("display_name", "Old").putString("username", "hoang").apply();
+        Call<AuthResponse.User> c = call(Response.success(new AuthResponse.User()));
+        when(api.updateDisplayName(anyString(), any())).thenReturn(c);
+
+        Result<UserModel> result = repo.updateDisplayName("Việt Hoàng");
+
+        assertTrue(result.isSuccess());
+        verify(api).updateDisplayName(eq("Bearer tok"), any());
+        assertEquals("Việt Hoàng", repo.getCurrentUser().getDisplayName());
+        assertEquals("hoang", result.getData().getUsername());
+    }
+
+    @Test
+    public void updateDisplayName_serverError_keepsOldName() throws IOException {
+        prefs.edit().putString("access_token", "tok").putString("refresh_token", "r")
+                .putLong("expires_at", NOW / 1000 + 3600).putString("user_id", "u1")
+                .putString("display_name", "Old").apply();
+        Call<AuthResponse.User> c = call(Response.error(500, ResponseBody.create(null, "{}")));
+        when(api.updateDisplayName(anyString(), any())).thenReturn(c);
+
+        assertTrue(repo.updateDisplayName("New").isError());
+        assertEquals("Old", repo.getCurrentUser().getDisplayName());
+    }
+
+    @Test
     public void updatePassword_signedOut_fails() {
         assertTrue(repo.updatePassword("newpass").isError());
     }

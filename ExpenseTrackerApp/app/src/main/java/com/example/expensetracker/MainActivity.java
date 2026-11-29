@@ -261,7 +261,8 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void openAiAssistantOverlay() {
+    /** Opens the piggy / AI chat popup (also used by the settings sheet's piggy card). */
+    public void openAiAssistantOverlay() {
         if (isAiAssistantActive()) {
             return;
         }

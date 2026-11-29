@@ -256,11 +256,13 @@ public class AddTransactionFragment extends Fragment {
                 AuthFragment.RESULT_AUTH_CHANGED, getViewLifecycleOwner(),
                 (key, result) -> updateAvatar(btnSettings));
 
-        btnSettings.setOnClickListener(v -> requireActivity().getSupportFragmentManager().beginTransaction()
-                .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out, android.R.anim.fade_in, android.R.anim.fade_out)
-                .add(android.R.id.content, new AccountFragment())
-                .addToBackStack(null)
-                .commit());
+        // Settings sheet over the camera, like Locket (guests get a sign-in card inside it).
+        btnSettings.setOnClickListener(v -> {
+            androidx.fragment.app.FragmentManager fm = requireActivity().getSupportFragmentManager();
+            if (fm.findFragmentByTag(AccountFragment.TAG) == null) {
+                new AccountFragment().show(fm, AccountFragment.TAG);
+            }
+        });
 
         currencyPrefs = requireContext().getSharedPreferences(CurrencyFormatter.PREFS_NAME, Context.MODE_PRIVATE);
         currencyPrefsListener = (prefs, key) -> {

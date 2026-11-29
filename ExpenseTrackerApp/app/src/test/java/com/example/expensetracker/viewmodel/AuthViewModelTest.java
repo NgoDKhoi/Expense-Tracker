@@ -7,6 +7,7 @@ import com.example.expensetracker.core.domain.Result;
 import com.example.expensetracker.core.domain.model.UserModel;
 import com.example.expensetracker.core.domain.repository.ISyncScheduler;
 import com.example.expensetracker.core.domain.usecase.CompleteGoogleSignInUseCase;
+import com.example.expensetracker.core.domain.usecase.UpdateProfileUseCase;
 import com.example.expensetracker.core.domain.usecase.GetCurrentUserUseCase;
 import com.example.expensetracker.core.domain.usecase.GetSyncStatusUseCase;
 import com.example.expensetracker.core.domain.usecase.ResetPasswordUseCase;
@@ -51,6 +52,7 @@ public class AuthViewModelTest {
     @Mock private GetSyncStatusUseCase getSyncStatusUseCase;
     @Mock private VerifySignUpUseCase verifySignUpUseCase;
     @Mock private CompleteGoogleSignInUseCase completeGoogleSignInUseCase;
+    @Mock private UpdateProfileUseCase updateProfileUseCase;
 
     private AuthViewModel viewModel;
 
@@ -65,7 +67,7 @@ public class AuthViewModelTest {
 
         viewModel = new AuthViewModel(signInUseCase, signUpUseCase, resetPasswordUseCase,
                 signOutUseCase, getCurrentUserUseCase, executor, syncScheduler, syncDataUseCase, getSyncStatusUseCase,
-                verifySignUpUseCase, completeGoogleSignInUseCase);
+                verifySignUpUseCase, completeGoogleSignInUseCase, updateProfileUseCase);
     }
 
     @Test
