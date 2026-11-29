@@ -17,4 +17,10 @@ public interface ITransactionRepository {
     LiveData<List<CategoryTotalModel>> getCategoryTotals(long start, long end);
     void deleteExpense(TransactionModel expense);
     void restoreExpense(TransactionModel expense);
+
+    // Blocking reads for places without a lifecycle (the home-screen widget); call off the main thread.
+    /** Newest live transaction, or null when there is none. */
+    TransactionModel getLatestNow();
+    /** Total EXPENSE amount between start and end (epoch millis, inclusive); 0 when none. */
+    double getTotalExpenseNow(long start, long end);
 }

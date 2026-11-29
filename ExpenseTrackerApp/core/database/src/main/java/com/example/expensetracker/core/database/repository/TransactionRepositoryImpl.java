@@ -124,6 +124,16 @@ public class TransactionRepositoryImpl implements ITransactionRepository {
     }
 
     @Override
+    public TransactionModel getLatestNow() {
+        return EntityMapper.toModel(transactionDao.getLatestNow());
+    }
+
+    @Override
+    public double getTotalExpenseNow(long start, long end) {
+        return transactionDao.getTotalExpenseNow(start, end);
+    }
+
+    @Override
     public LiveData<List<CategoryTotalModel>> getCategoryTotals(long start, long end) {
         return Transformations.map(transactionDao.getCategoryTotals(start, end), EntityMapper::toCategoryTotalModelList);
     }

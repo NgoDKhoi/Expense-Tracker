@@ -70,6 +70,13 @@ public interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE id = :id")
     TransactionEntity findById(long id);
 
+    // --- blocking reads for the home-screen widget ---
+    @Query("SELECT * FROM transactions WHERE deleted = 0 ORDER BY timestamp DESC LIMIT 1")
+    TransactionEntity getLatestNow();
+
+    @Query("SELECT COALESCE(SUM(amount), 0) FROM transactions WHERE deleted = 0 AND type = 'EXPENSE' AND timestamp BETWEEN :start AND :end")
+    double getTotalExpenseNow(long start, long end);
+
     // --- receipt photos (these don't touch updatedAt / syncStatus) ---
     @Query("UPDATE transactions SET imagePath = :imagePath WHERE uuid = :uuid")
     void setImagePath(String uuid, String imagePath);

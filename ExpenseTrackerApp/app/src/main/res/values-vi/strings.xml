@@ -237,4 +237,13 @@
     <string name="piggy_header_streak_short">🔥 %1$d ngày</string>
     <string name="cd_close_ai_chat">Đóng khung chat AI</string>
     <string name="cd_toggle_piggy_details">Mở rộng trạng thái Heo và hạn mức</string>
+    <!-- Home-screen widget -->
+    <string name="widget_description">Ảnh hóa đơn mới nhất, tổng chi hôm nay và nút chụp nhanh</string>
+    <string name="widget_photo_desc">Ảnh hóa đơn mới nhất</string>
+    <string name="widget_camera_desc">Chụp hóa đơn mới</string>
+    <string name="widget_today_placeholder">Hôm nay: 0 ₫</string>
+    <!-- %1$s spent today, %2$s daily limit -->
+    <string name="widget_today_with_limit">Hôm nay: %1$s / %2$s</string>
+    <string name="widget_empty_title">Chưa có giao dịch</string>
+    <string name="widget_empty_desc">Chạm nút camera để ghi khoản đầu tiên</string>
 </resources>

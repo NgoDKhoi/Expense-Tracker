@@ -42,6 +42,9 @@ public interface AppComponent {
     // Exchange rates for the display currency (CurrencyFormatter)
     com.example.expensetracker.core.domain.repository.IExchangeRateRepository exchangeRates();
     java.util.concurrent.ExecutorService executor();
+
+    // Home-screen widget (ReceiptWidgetProvider) and the Application observer that refreshes it
+    com.example.expensetracker.core.domain.repository.ITransactionRepository transactionRepository();
     
     // Fragments
     void inject(AddTransactionFragment fragment);

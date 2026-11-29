@@ -46,6 +46,8 @@ import javax.inject.Inject;
 public class MainActivity extends AppCompatActivity {
 
     private static final String TAG_ONBOARDING = "ONBOARDING";
+    /** Boolean extra (home-screen widget camera button): show the camera page. Cold starts open there anyway. */
+    public static final String EXTRA_OPEN_CAMERA = "open_camera";
 
     @Inject
     ViewModelProvider.Factory viewModelFactory;
@@ -361,6 +363,12 @@ public class MainActivity extends AppCompatActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         handleAuthDeepLink(intent);
+        if (intent.getBooleanExtra(EXTRA_OPEN_CAMERA, false) && viewPager != null) {
+            // Screens opened on top (e.g. a half-filled form) are left alone so nothing typed is lost.
+            viewPager.setCurrentItem(1, false);
+            CameraHostFragment cameraHost = findCameraHostFragment();
+            if (cameraHost != null) cameraHost.resetToCameraImmediate();
+        }
     }
 
     private void handleAuthDeepLink(@Nullable Intent intent) {
