@@ -86,19 +86,27 @@ public class MigrationTest {
     }
 
     @Test
-    public void migrate9To10_addsEmptyImagePath() throws Exception {
+    public void migrate9To10_queuesExistingPhotosForUpload() throws Exception {
         try (SupportSQLiteDatabase db = helper.createDatabase(DB, 9)) {
-            db.execSQL("INSERT INTO transactions (uuid, amount, category, imageUri, timestamp, syncStatus, walletId, type, updatedAt, deleted)"
-                    + " VALUES ('u1', 50, 'Food', 'file:///x.jpg', 1000, 'SYNCED', 1, 'EXPENSE', 1000, 0)");
+            String insert = "INSERT INTO transactions (uuid, amount, category, imageUri, timestamp, syncStatus, walletId, type, updatedAt, deleted)"
+                    + " VALUES (?, 50, 'Food', ?, 1000, 'SYNCED', 1, 'EXPENSE', 1000, ?)";
+            db.execSQL(insert, new Object[]{"photo", "file:///x.jpg", 0});
+            db.execSQL(insert, new Object[]{"no-photo", null, 0});
+            db.execSQL(insert, new Object[]{"deleted-photo", "file:///y.jpg", 1});
         }
 
         SupportSQLiteDatabase db = helper.runMigrationsAndValidate(DB, 10, true, ExpenseDatabase.MIGRATION_9_10);
 
-        try (Cursor c = db.query("SELECT imageUri, imagePath, syncStatus FROM transactions")) {
+        try (Cursor c = db.query("SELECT uuid, imageUri, imagePath, syncStatus, updatedAt FROM transactions ORDER BY id")) {
             c.moveToNext();
-            assertEquals("file:///x.jpg", c.getString(0));
-            assertTrue(c.isNull(1)); // not uploaded yet, so the next sync uploads it
-            assertEquals("SYNCED", c.getString(2));
+            assertEquals("file:///x.jpg", c.getString(1));
+            assertTrue(c.isNull(2)); // not on the server yet
+            assertEquals("PENDING", c.getString(3)); // so the next sync uploads it
+            assertEquals(1000, c.getLong(4)); // not a newer edit
+            c.moveToNext();
+            assertEquals("SYNCED", c.getString(3)); // nothing to upload
+            c.moveToNext();
+            assertEquals("SYNCED", c.getString(3)); // deleted: no point uploading
         }
     }
 }

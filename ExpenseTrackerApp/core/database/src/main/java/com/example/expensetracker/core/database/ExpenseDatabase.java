@@ -113,6 +113,9 @@ public abstract class ExpenseDatabase extends RoomDatabase {
         @Override
         public void migrate(@NonNull SupportSQLiteDatabase db) {
             db.execSQL("ALTER TABLE transactions ADD COLUMN imagePath TEXT");
+            // Sync only uploads photos of pending rows: queue the ones that already have a photo.
+            // updatedAt is kept, so the server doesn't treat this as a newer edit.
+            db.execSQL("UPDATE transactions SET syncStatus = 'PENDING' WHERE imageUri IS NOT NULL AND deleted = 0");
         }
     };
 
