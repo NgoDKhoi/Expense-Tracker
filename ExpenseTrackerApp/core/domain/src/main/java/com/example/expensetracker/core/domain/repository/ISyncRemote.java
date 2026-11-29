@@ -6,6 +6,7 @@ import com.example.expensetracker.core.domain.model.SyncPage;
 import com.example.expensetracker.core.domain.model.TransactionModel;
 import com.example.expensetracker.core.domain.model.WalletModel;
 
+import java.io.File;
 import java.util.List;
 
 /**
@@ -24,4 +25,9 @@ public interface ISyncRemote {
     Result<SyncPage<CategoryModel>> pullCategories(String accessToken, long sinceMillis, int limit);
     /** Pulled transactions carry walletUuid; walletId is left 0 for the caller to resolve. */
     Result<SyncPage<TransactionModel>> pullTransactions(String accessToken, long sinceMillis, int limit);
+
+    /** Receipt photos in cloud storage. remotePath starts with the user's id. Upload overwrites. */
+    Result<Void> uploadReceipt(String accessToken, String remotePath, File photo);
+    Result<Void> downloadReceipt(String accessToken, String remotePath, File destination);
+    Result<Void> deleteReceipt(String accessToken, String remotePath);
 }

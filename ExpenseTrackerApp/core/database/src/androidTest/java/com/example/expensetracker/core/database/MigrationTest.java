@@ -84,4 +84,21 @@ public class MigrationTest {
             assertTrue(c.getString(0).matches(UUID_V4));
         }
     }
+
+    @Test
+    public void migrate9To10_addsEmptyImagePath() throws Exception {
+        try (SupportSQLiteDatabase db = helper.createDatabase(DB, 9)) {
+            db.execSQL("INSERT INTO transactions (uuid, amount, category, imageUri, timestamp, syncStatus, walletId, type, updatedAt, deleted)"
+                    + " VALUES ('u1', 50, 'Food', 'file:///x.jpg', 1000, 'SYNCED', 1, 'EXPENSE', 1000, 0)");
+        }
+
+        SupportSQLiteDatabase db = helper.runMigrationsAndValidate(DB, 10, true, ExpenseDatabase.MIGRATION_9_10);
+
+        try (Cursor c = db.query("SELECT imageUri, imagePath, syncStatus FROM transactions")) {
+            c.moveToNext();
+            assertEquals("file:///x.jpg", c.getString(0));
+            assertTrue(c.isNull(1)); // not uploaded yet, so the next sync uploads it
+            assertEquals("SYNCED", c.getString(2));
+        }
+    }
 }

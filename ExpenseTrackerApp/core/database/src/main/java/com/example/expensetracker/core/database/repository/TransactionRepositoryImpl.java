@@ -46,6 +46,12 @@ public class TransactionRepositoryImpl implements ITransactionRepository {
         executorService.execute(() -> {
             try {
                 TransactionEntity entity = EntityMapper.toEntity(expense);
+                TransactionEntity existing = transactionDao.findById(expense.getId());
+                // The edit form doesn't know imagePath; keep it unless the photo was removed.
+                // shortcut: a removed photo stays in Storage (only deleting the transaction deletes it), fine until storage size matters.
+                if (existing != null && expense.getImageUri() != null) {
+                    entity.setImagePath(existing.getImagePath());
+                }
                 entity.markDirty();
                 transactionDao.updateExpense(entity);
             } catch (Exception e) {

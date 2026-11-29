@@ -2,6 +2,7 @@ package com.example.expensetracker.core.database.repository;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.util.Log;
 
 import com.example.expensetracker.core.database.ExpenseDatabase;
@@ -23,6 +24,7 @@ import com.example.expensetracker.core.domain.repository.ISyncLocal;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -33,7 +35,7 @@ public class SyncLocalImpl implements ISyncLocal {
     private static final String TAG = "SyncLocalImpl";
     private static final String PREFS = "sync_state";
     private static final String KEY_LAST_SYNCED_AT = "last_synced_at";
-    // Receipt photos are saved here by AddTransactionFragment; they are not backed up yet.
+    // Receipt photos are saved here by AddTransactionFragment / TransactionFormFragment, and by sync downloads.
     private static final String PHOTO_DIR = "expense_images";
 
     private final Context context;
@@ -142,7 +144,13 @@ public class SyncLocalImpl implements ISyncLocal {
             transactionDao.insertExpense(e);
         } else {
             e.setId(existing.getId());
-            e.setImageUri(existing.getImageUri()); // photos are not synced yet; keep this phone's copy
+            if (Objects.equals(existing.getImagePath(), e.getImagePath())) {
+                e.setImageUri(existing.getImageUri()); // same photo: keep this phone's file
+            } else {
+                // Photo replaced or removed on another phone: drop ours; a new one is downloaded after the pull.
+                deletePhoto(existing.getImageUri());
+                e.setImageUri(null);
+            }
             transactionDao.updateExpense(e);
         }
     }
@@ -191,11 +199,55 @@ public class SyncLocalImpl implements ISyncLocal {
         db.clearAndSeedDefaults();
         // commit(): the cursors must be gone before the next sync pulls the new account's data.
         prefs.edit().clear().commit();
-        File[] photos = new File(context.getFilesDir(), PHOTO_DIR).listFiles();
+        File[] photos = photoDir().listFiles();
         if (photos != null) {
             for (File photo : photos) {
                 if (!photo.delete()) Log.w(TAG, "Could not delete " + photo.getName());
             }
         }
+    }
+
+    @Override
+    public File getReceiptFile(TransactionModel transaction) {
+        File file = toFile(transaction.getImageUri());
+        return file != null && file.isFile() ? file : null;
+    }
+
+    @Override
+    public void setImagePath(String uuid, String imagePath) {
+        transactionDao.setImagePath(uuid, imagePath);
+    }
+
+    @Override
+    public List<TransactionModel> getMissingReceipts() {
+        return EntityMapper.toModelList(transactionDao.getMissingReceipts());
+    }
+
+    @Override
+    public File newReceiptFile(String imagePath) {
+        File dir = photoDir();
+        if (!dir.exists() && !dir.mkdirs()) Log.w(TAG, "Could not create " + dir);
+        return new File(dir, imagePath.substring(imagePath.lastIndexOf('/') + 1));
+    }
+
+    @Override
+    public void setReceiptFile(String uuid, File file) {
+        transactionDao.setImageUri(uuid, Uri.fromFile(file).toString());
+    }
+
+    private File photoDir() {
+        return new File(context.getFilesDir(), PHOTO_DIR);
+    }
+
+    /** Photos are saved as file:// URIs; anything else (or null) has no local file. */
+    private static File toFile(String imageUri) {
+        if (imageUri == null) return null;
+        Uri uri = Uri.parse(imageUri);
+        return "file".equals(uri.getScheme()) && uri.getPath() != null ? new File(uri.getPath()) : null;
+    }
+
+    private static void deletePhoto(String imageUri) {
+        File file = toFile(imageUri);
+        if (file != null && file.exists() && !file.delete()) Log.w(TAG, "Could not delete " + file.getName());
     }
 }

@@ -57,6 +57,9 @@ public final class AuthErrorMapper {
                     return "Chức năng đăng ký đang bị tắt";
                 case "PGRST202":
                     return "Chưa cài đặt đăng nhập bằng tên trên Supabase (chạy file supabase/username_login.sql)";
+                case "PGRST204": // column missing, e.g. transactions.image_path
+                case "Bucket not found":
+                    return "Chưa cài đặt sao lưu ảnh trên Supabase (chạy file supabase/receipt_storage.sql)";
                 case "PGRST205":
                 case "42P01":
                     return "Chưa tạo bảng đồng bộ trên Supabase (chạy file supabase/sync_schema.sql)";

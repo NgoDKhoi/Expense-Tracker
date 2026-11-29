@@ -22,7 +22,7 @@ import com.example.expensetracker.core.database.entity.WalletEntity;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
-@Database(entities = {TransactionEntity.class, WalletEntity.class, CategoryEntity.class}, version = 9, exportSchema = true)
+@Database(entities = {TransactionEntity.class, WalletEntity.class, CategoryEntity.class}, version = 10, exportSchema = true)
 @TypeConverters({Converters.class})
 public abstract class ExpenseDatabase extends RoomDatabase {
 
@@ -108,13 +108,21 @@ public abstract class ExpenseDatabase extends RoomDatabase {
         }
     };
 
+    /** v10 adds imagePath: where the receipt photo is stored on the server. */
+    public static final Migration MIGRATION_9_10 = new Migration(9, 10) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE transactions ADD COLUMN imagePath TEXT");
+        }
+    };
+
     public static ExpenseDatabase getInstance(Context context) {
         if (INSTANCE == null) {
             synchronized (ExpenseDatabase.class) {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                             ExpenseDatabase.class, "expense_database")
-                            .addMigrations(MIGRATION_8_9)
+                            .addMigrations(MIGRATION_8_9, MIGRATION_9_10)
                             // Versions before 8 never shipped to users, so wiping them is fine.
                             .fallbackToDestructiveMigrationFrom(1, 2, 3, 4, 5, 6, 7)
                             .addCallback(new Callback() {

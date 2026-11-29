@@ -18,6 +18,9 @@ public class TransactionRow {
     @SerializedName("updated_at")
     public long updatedAt;
     public boolean deleted;
+    /** Photo path in the "receipts" storage bucket; null = no photo. */
+    @SerializedName("image_path")
+    public String imagePath;
     /** Server-only; ignored on push. */
     @SerializedName("synced_at")
     public String syncedAt;

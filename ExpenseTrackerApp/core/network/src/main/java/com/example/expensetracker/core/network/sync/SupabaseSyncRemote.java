@@ -11,7 +11,11 @@ import com.example.expensetracker.core.network.sync.dto.CategoryRow;
 import com.example.expensetracker.core.network.sync.dto.TransactionRow;
 import com.example.expensetracker.core.network.sync.dto.WalletRow;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -20,6 +24,8 @@ import java.util.function.Function;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
+import okhttp3.MediaType;
+import okhttp3.RequestBody;
 import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.Response;
@@ -178,6 +184,7 @@ public class SupabaseSyncRemote implements ISyncRemote {
         r.occurredAt = m.getTimestamp() != null ? m.getTimestamp().getTime() : null;
         r.updatedAt = m.getUpdatedAt();
         r.deleted = m.isDeleted();
+        r.imagePath = m.getImagePath();
         return r;
     }
 
@@ -193,6 +200,45 @@ public class SupabaseSyncRemote implements ISyncRemote {
         m.setTimestamp(r.occurredAt != null ? new Date(r.occurredAt) : null);
         m.setUpdatedAt(r.updatedAt);
         m.setDeleted(r.deleted);
+        m.setImagePath(r.imagePath);
         return m;
+    }
+
+    @Override
+    public Result<Void> uploadReceipt(String accessToken, String remotePath, File photo) {
+        byte[] bytes;
+        try {
+            bytes = ReceiptCompressor.compress(photo);
+        } catch (IOException e) {
+            return Result.error("Không đọc được ảnh hóa đơn", e);
+        }
+        RequestBody body = RequestBody.create(MediaType.get("image/jpeg"), bytes); // OkHttp 3 argument order
+        return execute(api.uploadReceipt(bearer(accessToken), remotePath, body));
+    }
+
+    @Override
+    public Result<Void> downloadReceipt(String accessToken, String remotePath, File destination) {
+        // Write to a temp file first so a broken download never leaves half a photo behind.
+        File temp = new File(destination.getPath() + ".part");
+        try {
+            Response<ResponseBody> response = api.downloadReceipt(bearer(accessToken), remotePath).execute();
+            if (!response.isSuccessful() || response.body() == null) return Result.error(errorMessage(response), null);
+            try (ResponseBody body = response.body(); InputStream in = body.byteStream();
+                 OutputStream out = new FileOutputStream(temp)) {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+            }
+            if (!temp.renameTo(destination)) throw new IOException("Could not save " + destination);
+            return Result.success(null);
+        } catch (IOException e) {
+            temp.delete();
+            return Result.error(AuthErrorMapper.NETWORK, e);
+        }
+    }
+
+    @Override
+    public Result<Void> deleteReceipt(String accessToken, String remotePath) {
+        return execute(api.deleteReceipt(bearer(accessToken), remotePath));
     }
 }

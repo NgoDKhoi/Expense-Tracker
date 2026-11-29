@@ -66,4 +66,18 @@ public interface TransactionDao {
 
     @Query("SELECT COUNT(*) FROM transactions t JOIN wallet_table w ON w.id = t.walletId WHERE t.syncStatus = 'PENDING' AND t.deleted = 0")
     int countUnsynced();
+
+    @Query("SELECT * FROM transactions WHERE id = :id")
+    TransactionEntity findById(long id);
+
+    // --- receipt photos (these don't touch updatedAt / syncStatus) ---
+    @Query("UPDATE transactions SET imagePath = :imagePath WHERE uuid = :uuid")
+    void setImagePath(String uuid, String imagePath);
+
+    @Query("UPDATE transactions SET imageUri = :imageUri WHERE uuid = :uuid")
+    void setImageUri(String uuid, String imageUri);
+
+    /** Rows whose photo is on the server but not on this phone yet. */
+    @Query("SELECT * FROM transactions WHERE deleted = 0 AND imagePath IS NOT NULL AND imageUri IS NULL")
+    List<TransactionEntity> getMissingReceipts();
 }

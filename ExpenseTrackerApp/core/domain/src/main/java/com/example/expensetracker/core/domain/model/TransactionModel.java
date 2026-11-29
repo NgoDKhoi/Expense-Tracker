@@ -18,6 +18,8 @@ public class TransactionModel {
     private boolean deleted;
     // Only filled for sync: the server links transactions to wallets by uuid, not by the local id.
     private String walletUuid;
+    // Photo location in cloud storage; null = not uploaded (or no photo).
+    private String imagePath;
 
     public TransactionModel() {
     }
@@ -76,6 +78,9 @@ public class TransactionModel {
 
     public String getWalletUuid() { return walletUuid; }
     public void setWalletUuid(String walletUuid) { this.walletUuid = walletUuid; }
+
+    public String getImagePath() { return imagePath; }
+    public void setImagePath(String imagePath) { this.imagePath = imagePath; }
 
     public static class Builder {
         private long id;

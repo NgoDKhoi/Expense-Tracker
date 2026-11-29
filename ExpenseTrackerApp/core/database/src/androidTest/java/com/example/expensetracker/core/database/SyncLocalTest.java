@@ -136,7 +136,7 @@ public class SyncLocalTest {
         ExpenseDatabase.seedDefaults(db.getOpenHelper().getWritableDatabase());
         try (Cursor c = db.query("SELECT COUNT(*), MAX(updatedAt) FROM categories", null)) {
             c.moveToFirst();
-            assertEquals(10, c.getInt(0));
+            assertEquals(11, c.getInt(0)); // DEFAULT_CATEGORIES, incl. "Drink"
             assertEquals(0, c.getLong(1));
         }
         assertEquals(0, db.walletDao().findByUuid(ExpenseDatabase.DEFAULT_WALLET_UUID).getUpdatedAt());

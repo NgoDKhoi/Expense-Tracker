@@ -1,5 +1,6 @@
 package com.example.expensetracker.core.domain.usecase;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -18,6 +19,7 @@ import com.example.expensetracker.core.domain.Result;
 import com.example.expensetracker.core.domain.model.CategoryModel;
 import com.example.expensetracker.core.domain.model.SyncPage;
 import com.example.expensetracker.core.domain.model.TransactionModel;
+import com.example.expensetracker.core.domain.model.UserModel;
 import com.example.expensetracker.core.domain.model.WalletModel;
 import com.example.expensetracker.core.domain.repository.IAuthRepository;
 import com.example.expensetracker.core.domain.repository.ISyncLocal;
@@ -28,6 +30,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.mockito.InOrder;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -157,6 +160,110 @@ public class SyncDataUseCaseTest {
         verify(remote).pullWallets("tok", firstSince, SyncDataUseCase.PAGE_SIZE);
         verify(remote).pullWallets("tok", 200_000, SyncDataUseCase.PAGE_SIZE);
         verify(local).setCursor(Table.WALLETS, 250_000);
+    }
+
+    // --- receipt photos ---
+
+    private static final File PHOTO = new File("/files/expense_images/IMG_1.jpg");
+
+    private void signedIn() {
+        when(auth.getCurrentUser()).thenReturn(new UserModel("u1", "a@b.c", "A", "a"));
+    }
+
+    @Test
+    public void receipt_uploadedBeforePush_andRowCarriesPath() {
+        signedIn();
+        TransactionModel t = tx("t1", 20);
+        when(local.getPendingTransactions()).thenReturn(new ArrayList<>(List.of(t)));
+        when(local.getReceiptFile(t)).thenReturn(PHOTO);
+        when(remote.uploadReceipt(anyString(), anyString(), any())).thenReturn(Result.success(null));
+
+        assertTrue(sync.execute().isSuccess());
+
+        InOrder order = inOrder(remote, local);
+        order.verify(remote).uploadReceipt("tok", "u1/t1/IMG_1.jpg", PHOTO);
+        order.verify(local).setImagePath("t1", "u1/t1/IMG_1.jpg");
+        order.verify(remote).pushTransactions(eq("tok"), any());
+        assertEquals("u1/t1/IMG_1.jpg", t.getImagePath());
+        verify(remote, never()).deleteReceipt(anyString(), anyString());
+    }
+
+    @Test
+    public void receipt_alreadyUploaded_isNotSentAgain() {
+        signedIn();
+        TransactionModel t = tx("t1", 20);
+        t.setImagePath("u1/t1/IMG_1.jpg");
+        when(local.getPendingTransactions()).thenReturn(new ArrayList<>(List.of(t)));
+        when(local.getReceiptFile(t)).thenReturn(PHOTO);
+
+        assertTrue(sync.execute().isSuccess());
+
+        verify(remote, never()).uploadReceipt(anyString(), anyString(), any());
+    }
+
+    @Test
+    public void receipt_replaced_uploadsNewAndDeletesOld() {
+        signedIn();
+        TransactionModel t = tx("t1", 20);
+        t.setImagePath("u1/t1/OLD.jpg");
+        when(local.getPendingTransactions()).thenReturn(new ArrayList<>(List.of(t)));
+        when(local.getReceiptFile(t)).thenReturn(PHOTO);
+        when(remote.uploadReceipt(anyString(), anyString(), any())).thenReturn(Result.success(null));
+
+        assertTrue(sync.execute().isSuccess());
+
+        verify(remote).uploadReceipt("tok", "u1/t1/IMG_1.jpg", PHOTO);
+        verify(remote).deleteReceipt("tok", "u1/t1/OLD.jpg");
+    }
+
+    @Test
+    public void receipt_ofDeletedTransaction_isDeletedOnServer() {
+        signedIn();
+        TransactionModel t = tx("t1", 20);
+        t.setDeleted(true);
+        t.setImagePath("u1/t1/IMG_1.jpg");
+        when(local.getPendingTransactions()).thenReturn(new ArrayList<>(List.of(t)));
+
+        assertTrue(sync.execute().isSuccess());
+
+        verify(remote).deleteReceipt("tok", "u1/t1/IMG_1.jpg");
+        verify(local).setImagePath("t1", null);
+        verify(remote, never()).uploadReceipt(anyString(), anyString(), any());
+    }
+
+    @Test
+    public void receipt_uploadError_stopsBeforePushingTheRow() {
+        signedIn();
+        TransactionModel t = tx("t1", 20);
+        when(local.getPendingTransactions()).thenReturn(new ArrayList<>(List.of(t)));
+        when(local.getReceiptFile(t)).thenReturn(PHOTO);
+        when(remote.uploadReceipt(anyString(), anyString(), any())).thenReturn(Result.error("offline", null));
+
+        assertFalse(sync.execute().isSuccess());
+
+        verify(remote, never()).pushTransactions(anyString(), any());
+        verify(local, never()).setImagePath(anyString(), any());
+    }
+
+    @Test
+    public void receipt_missingOnPhone_isDownloaded_andFailureDoesNotFailSync() {
+        TransactionModel ok = tx("t1", 20);
+        ok.setImagePath("u1/t1/A.jpg");
+        TransactionModel broken = tx("t2", 20);
+        broken.setImagePath("u1/t2/B.jpg");
+        File a = new File("/files/expense_images/A.jpg");
+        File b = new File("/files/expense_images/B.jpg");
+        when(local.getMissingReceipts()).thenReturn(List.of(ok, broken));
+        when(local.newReceiptFile("u1/t1/A.jpg")).thenReturn(a);
+        when(local.newReceiptFile("u1/t2/B.jpg")).thenReturn(b);
+        when(remote.downloadReceipt("tok", "u1/t1/A.jpg", a)).thenReturn(Result.success(null));
+        when(remote.downloadReceipt("tok", "u1/t2/B.jpg", b)).thenReturn(Result.error("404", null));
+
+        assertTrue(sync.execute().isSuccess());
+
+        verify(local).setReceiptFile("t1", a);
+        verify(local, never()).setReceiptFile(eq("t2"), any());
+        verify(local).setLastSyncedAt(anyLong());
     }
 
     @Test

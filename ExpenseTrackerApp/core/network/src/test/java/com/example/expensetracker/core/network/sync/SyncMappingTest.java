@@ -62,5 +62,25 @@ public class SyncMappingTest {
         assertEquals(1000, back.getTimestamp().getTime());
         assertEquals(2000, back.getUpdatedAt());
         assertTrue(back.isDeleted());
+        assertNull(back.getImagePath());
+    }
+
+    @Test
+    public void transaction_carriesImagePath() {
+        TransactionModel m = new TransactionModel();
+        m.setUuid("t-uuid");
+        m.setImagePath("u1/t-uuid/IMG_1.jpg");
+
+        TransactionRow row = SupabaseSyncRemote.toRow(m);
+        assertEquals("u1/t-uuid/IMG_1.jpg", row.imagePath);
+        assertEquals("u1/t-uuid/IMG_1.jpg", SupabaseSyncRemote.toModel(row).getImagePath());
+    }
+
+    @Test
+    public void receiptSampleSize_keepsLongerSideAtLeastMax() {
+        assertEquals(1, ReceiptCompressor.sampleSize(1200, 900));
+        assertEquals(1, ReceiptCompressor.sampleSize(3000, 2000)); // 3000/2 = 1500 < 1600: scale exactly instead
+        assertEquals(2, ReceiptCompressor.sampleSize(4000, 3000));
+        assertEquals(4, ReceiptCompressor.sampleSize(8000, 6000));
     }
 }

@@ -4,6 +4,7 @@ import com.example.expensetracker.core.domain.model.CategoryModel;
 import com.example.expensetracker.core.domain.model.TransactionModel;
 import com.example.expensetracker.core.domain.model.WalletModel;
 
+import java.io.File;
 import java.util.List;
 
 /** The on-device side of sync. All calls block; run them off the main thread. */
@@ -44,4 +45,21 @@ public interface ISyncLocal {
 
     /** Wipes the user's data on this device (rows, cursors, receipt photos) and re-creates the defaults. */
     void clearAll();
+
+    // --- receipt photos; none of these mark the row as changed ---
+
+    /** The transaction's photo file on this phone, or null when it has none (or the file is gone). */
+    File getReceiptFile(TransactionModel transaction);
+
+    /** Records where the photo was uploaded (null = not on the server). */
+    void setImagePath(String uuid, String imagePath);
+
+    /** Live transactions whose photo is on the server but not on this phone. */
+    List<TransactionModel> getMissingReceipts();
+
+    /** Where to save a downloaded photo, named after the last part of its server path. */
+    File newReceiptFile(String imagePath);
+
+    /** Points the transaction at a photo that was just downloaded. */
+    void setReceiptFile(String uuid, File file);
 }

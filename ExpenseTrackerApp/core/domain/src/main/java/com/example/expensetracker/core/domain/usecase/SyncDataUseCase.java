@@ -2,11 +2,14 @@ package com.example.expensetracker.core.domain.usecase;
 
 import com.example.expensetracker.core.domain.Result;
 import com.example.expensetracker.core.domain.model.SyncPage;
+import com.example.expensetracker.core.domain.model.TransactionModel;
+import com.example.expensetracker.core.domain.model.UserModel;
 import com.example.expensetracker.core.domain.repository.IAuthRepository;
 import com.example.expensetracker.core.domain.repository.ISyncLocal;
 import com.example.expensetracker.core.domain.repository.ISyncLocal.Table;
 import com.example.expensetracker.core.domain.repository.ISyncRemote;
 
+import java.io.File;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -21,6 +24,7 @@ import javax.inject.Singleton;
  * 2. Pull rows changed on the server since the last cursor. Newer updatedAt wins; a local
  *    row still waiting to be pushed and newer than the server's is kept.
  * 3. Drop soft-deleted rows the server already has.
+ * Receipt photos ride along: uploaded just before their transactions are pushed, downloaded after the pull.
  * Guests are skipped. Any error stops the run; the next run picks up where this one stopped.
  */
 @Singleton
@@ -60,8 +64,13 @@ public class SyncDataUseCase {
                 m -> m.getUuid(), m -> m.getUpdatedAt());
         if (r.isSuccess()) r = push(t, Table.CATEGORIES, local.getPendingCategories(), remote::pushCategories,
                 m -> m.getUuid(), m -> m.getUpdatedAt());
-        if (r.isSuccess()) r = push(t, Table.TRANSACTIONS, local.getPendingTransactions(), remote::pushTransactions,
-                m -> m.getUuid(), m -> m.getUpdatedAt());
+        if (r.isSuccess()) {
+            List<TransactionModel> transactions = local.getPendingTransactions();
+            // Photos first, so each pushed row already carries its image_path.
+            r = pushReceipts(t, transactions);
+            if (r.isSuccess()) r = push(t, Table.TRANSACTIONS, transactions, remote::pushTransactions,
+                    m -> m.getUuid(), m -> m.getUpdatedAt());
+        }
         if (!r.isSuccess()) return r;
         local.purgeSyncedDeletes();
 
@@ -72,8 +81,51 @@ public class SyncDataUseCase {
                 m -> m.getUuid(), m -> m.getUpdatedAt());
         if (!r.isSuccess()) return r;
         local.purgeSyncedDeletes();
+        downloadMissingReceipts(t);
         local.setLastSyncedAt(System.currentTimeMillis());
         return Result.success(null);
+    }
+
+    /**
+     * Uploads new or changed photos of pending transactions and deletes the photo of a deleted one.
+     * The path includes the file name, so a replaced photo gets a new path and other phones notice the change.
+     */
+    private Result<Void> pushReceipts(String token, List<TransactionModel> transactions) {
+        UserModel user = auth.getCurrentUser();
+        if (user == null) return Result.success(null);
+        for (TransactionModel tx : transactions) {
+            String oldPath = tx.getImagePath();
+            if (tx.isDeleted()) {
+                if (oldPath == null) continue;
+                remote.deleteReceipt(token, oldPath); // best effort: a leftover file only costs space
+                setImagePath(tx, null);
+                continue;
+            }
+            File photo = local.getReceiptFile(tx);
+            if (photo == null) continue;
+            String path = user.getId() + "/" + tx.getUuid() + "/" + photo.getName();
+            if (path.equals(oldPath)) continue;
+            Result<Void> uploaded = remote.uploadReceipt(token, path, photo);
+            if (!uploaded.isSuccess()) return uploaded;
+            if (oldPath != null) remote.deleteReceipt(token, oldPath); // best effort
+            setImagePath(tx, path);
+        }
+        return Result.success(null);
+    }
+
+    private void setImagePath(TransactionModel tx, String path) {
+        local.setImagePath(tx.getUuid(), path);
+        tx.setImagePath(path);
+    }
+
+    /** A failed download doesn't fail the sync: the row stays "missing" and the next run tries again. */
+    private void downloadMissingReceipts(String token) {
+        for (TransactionModel tx : local.getMissingReceipts()) {
+            File destination = local.newReceiptFile(tx.getImagePath());
+            if (remote.downloadReceipt(token, tx.getImagePath(), destination).isSuccess()) {
+                local.setReceiptFile(tx.getUuid(), destination);
+            }
+        }
     }
 
     /** Wipes local data. Shares the sync lock, so it never runs in the middle of a sync. */

@@ -7,13 +7,18 @@ import com.example.expensetracker.core.network.sync.dto.WalletRow;
 
 import java.util.List;
 
+import okhttp3.RequestBody;
+import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.http.Body;
+import retrofit2.http.DELETE;
 import retrofit2.http.GET;
 import retrofit2.http.Header;
 import retrofit2.http.Headers;
 import retrofit2.http.POST;
+import retrofit2.http.Path;
 import retrofit2.http.Query;
+import retrofit2.http.Streaming;
 
 /**
  * PostgREST endpoints for the sync tables. The apikey header is added by NetworkModule.
@@ -33,7 +38,7 @@ public interface SupabaseSyncApi {
     Call<Void> upsertCategories(@Header("Authorization") String bearer, @Body List<CategoryRow> rows);
 
     @Headers(UPSERT)
-    @POST("rest/v1/transactions?on_conflict=user_id,id&columns=id,wallet_id,amount,type,category,title,note,occurred_at,updated_at,deleted")
+    @POST("rest/v1/transactions?on_conflict=user_id,id&columns=id,wallet_id,amount,type,category,title,note,occurred_at,updated_at,deleted,image_path")
     Call<Void> upsertTransactions(@Header("Authorization") String bearer, @Body List<TransactionRow> rows);
 
     @GET("rest/v1/wallets?order=synced_at.asc")
@@ -51,4 +56,17 @@ public interface SupabaseSyncApi {
 
     @GET("rest/v1/leaderboard_profiles?order=streak_days.desc")
     Call<List<LeaderboardRow>> getLeaderboardProfiles(@Header("Authorization") String bearer, @Query("limit") int limit);
+
+    // Receipt photos in the private "receipts" bucket (supabase/receipt_storage.sql). path = <user_id>/<uuid>/<file>.
+    @Headers("x-upsert: true")
+    @POST("storage/v1/object/receipts/{path}")
+    Call<Void> uploadReceipt(@Header("Authorization") String bearer, @Path(value = "path", encoded = true) String path,
+                             @Body RequestBody photo);
+
+    @Streaming
+    @GET("storage/v1/object/authenticated/receipts/{path}")
+    Call<ResponseBody> downloadReceipt(@Header("Authorization") String bearer, @Path(value = "path", encoded = true) String path);
+
+    @DELETE("storage/v1/object/receipts/{path}")
+    Call<Void> deleteReceipt(@Header("Authorization") String bearer, @Path(value = "path", encoded = true) String path);
 }

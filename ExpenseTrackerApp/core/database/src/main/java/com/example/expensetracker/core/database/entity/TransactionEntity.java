@@ -21,6 +21,8 @@ public class TransactionEntity extends SyncableEntity {
     private String note;
     private long walletId;
     private TransactionType type = TransactionType.EXPENSE;
+    // Where the photo is in Supabase Storage; null = not uploaded (or no photo).
+    private String imagePath;
 
     public long getId() { return id; }
     public void setId(long id) { this.id = id; }
@@ -48,4 +50,7 @@ public class TransactionEntity extends SyncableEntity {
     
     public TransactionType getType() { return type; }
     public void setType(TransactionType type) { this.type = type; }
+
+    public String getImagePath() { return imagePath; }
+    public void setImagePath(String imagePath) { this.imagePath = imagePath; }
 }

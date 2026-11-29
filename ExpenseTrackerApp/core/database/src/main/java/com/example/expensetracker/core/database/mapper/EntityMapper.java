@@ -33,6 +33,7 @@ public class EntityMapper {
         model.setType(entity.getType() != null ? entity.getType().name() : null);
         model.setUpdatedAt(entity.getUpdatedAt());
         model.setDeleted(entity.isDeleted());
+        model.setImagePath(entity.getImagePath());
         return model;
     }
 
@@ -64,6 +65,7 @@ public class EntityMapper {
         }
         entity.setUpdatedAt(model.getUpdatedAt());
         entity.setDeleted(model.isDeleted());
+        entity.setImagePath(model.getImagePath());
         return entity;
     }
 
