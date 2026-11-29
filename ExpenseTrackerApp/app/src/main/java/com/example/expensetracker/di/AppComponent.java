@@ -19,7 +19,6 @@ import com.example.expensetracker.ui.HistoryFragment;
 import com.example.expensetracker.ui.LeaderboardFragment;
 import com.example.expensetracker.ui.PhotosFragment;
 import com.example.expensetracker.ui.ReceiptDetailFragment;
-import com.example.expensetracker.ui.SettingsFragment;
 import dagger.Component;
 import javax.inject.Singleton;
 
@@ -57,7 +56,6 @@ public interface AppComponent {
     void inject(LeaderboardFragment fragment);
     void inject(PhotosFragment fragment);
     void inject(ReceiptDetailFragment fragment);
-    void inject(SettingsFragment fragment);
     void inject(AuthFragment fragment);
     void inject(AccountFragment fragment);
     void inject(com.example.expensetracker.ui.TransactionFormFragment fragment);
