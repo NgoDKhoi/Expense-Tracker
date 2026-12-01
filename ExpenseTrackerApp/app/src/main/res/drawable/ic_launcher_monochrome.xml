@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Coin compound path with recessed ring cutout -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M53,23.4 A8.6,8.6 0 1,0 53,40.6 A8.6,8.6 0 1,0 53,23.4 Z M53,26.0 A6.0,6.0 0 1,0 53,38.0 A6.0,6.0 0 1,0 53,26.0 Z M53,27.6 A4.4,4.4 0 1,0 53,36.4 A4.4,4.4 0 1,0 53,27.6 Z" />
+    <!-- Piggy body compound path with transparent slot & eye cutouts -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M53,44.7 C40,44.7 31,52.2 31,62.2 C31,69.2 35.5,74.5 41,76.9 L41,81.2 C41,83.1 42.5,84.5 44.4,84.5 L45.6,84.5 C47.5,84.5 49,83.1 49,81.2 L49,78.9 C50.3,79.1 51.6,79.2 53,79.2 C55,79.2 57,79 58.8,78.6 L58.8,81.2 C58.8,83.1 60.3,84.5 62.2,84.5 L63.4,84.5 C65.3,84.5 66.8,83.1 66.8,81.2 L66.8,75.5 C70.2,73.3 72.8,70.2 74,66.5 L76.8,66.5 C79.1,66.5 81,64.6 81,62.3 L81,59.9 C81,57.6 79.1,55.7 76.8,55.7 L73.8,55.7 C72.5,51.9 69.8,48.9 66.4,47 L68,42.1 C68.5,40.6 66.9,39.3 65.5,40.1 L60.5,43 C58.1,42.4 55.6,44.7 53,44.7 Z M48.1,48.5 H57.9 A1.6,1.6 0 0,1 57.9,51.7 H48.1 A1.6,1.6 0 0,1 48.1,48.5 Z M65.2,53.6 A2.3,2.3 0 1,0 65.2,58.2 A2.3,2.3 0 1,0 65.2,53.6 Z" />
+    <!-- Curly tail -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M31.5,59.7 C26.5,59.2 25.5,53.7 29,52.2 C31.5,51.2 32.5,54.7 30,56.2"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.2" />
+</vector>
