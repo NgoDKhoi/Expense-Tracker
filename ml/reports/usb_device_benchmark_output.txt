@@ -1,0 +1,35 @@
+﻿==================================================================
+EXPENSE TRACKER - USB ON-DEVICE TFLITE BENCHMARK REPORT
+Generated at: 2026-12-01 20:36:56
+Device: samsung SM-A225F | Android 13 (API 33) | Primary ABI: arm64-v8a
+Serial: R58R81W23YA
+==================================================================
+
+[A] TFLite Instrumented Benchmark Log (ML_BENCHMARK):
+--------- beginning of main
+12-01 20:36:34.725 10074 10154 I ML_BENCHMARK: ============================================================
+12-01 20:36:34.725 10074 10154 I ML_BENCHMARK: DEVICE: samsung SM-A225F | Android 13 (API 33) | ABI=arm64-v8a
+12-01 20:36:34.726 10074 10154 I ML_BENCHMARK: COLD_LOAD_MS: intent=42.81 ms | anomaly=6.68 ms
+12-01 20:36:34.726 10074 10154 I ML_BENCHMARK: INTENT_NLU (100 runs): avg=0.441 ms | p50=0.436 ms | p95=0.555 ms | min=0.306 ms | max=0.695 ms
+12-01 20:36:34.726 10074 10154 I ML_BENCHMARK: ANOMALY_AE (100 runs): avg=0.186 ms | p50=0.184 ms | p95=0.241 ms | min=0.130 ms | max=0.277 ms
+12-01 20:36:34.726 10074 10154 I ML_BENCHMARK: JVM_HEAP_KB: before=10497 KB | after_load=10640 KB | after_bench=11050 KB | load_delta=+143 KB
+12-01 20:36:34.726 10074 10154 I ML_BENCHMARK: ============================================================
+
+[B] App Memory Snapshot (dumpsys meminfo com.example.expensetracker):
+  Native Heap    20472    20432        0       28    21912    30200    28525     1674
+  Dalvik Heap    11354    11208        0      198    13160    13567     6784     6783
+         Native Heap:    20432                          21912
+           TOTAL PSS:   109629            TOTAL RSS:   205729       TOTAL SWAP PSS:      281
+               Views:      114         ViewRootImpl:        1
+            WebViews:        0
+
+[C] APK & Asset Breakdown:
+app-debug.apk (Universal 4-ABI): 24938934 bytes (23.78 MB)
+  - lib/arm64-v8a/libtensorflowlite_jni.so: 3401672 bytes (3321.95 KB, compressed=3401672)
+  - lib/armeabi-v7a/libtensorflowlite_jni.so: 2247588 bytes (2194.91 KB, compressed=2247588)
+  - lib/x86/libtensorflowlite_jni.so: 4463380 bytes (4358.77 KB, compressed=4463380)
+  - lib/x86_64/libtensorflowlite_jni.so: 4543720 bytes (4437.23 KB, compressed=4543720)
+  - assets/anomaly_autoencoder.tflite: 4468 bytes (4.36 KB, compressed=4468)
+  - assets/anomaly_scaler.json: 780 bytes (0.76 KB, compressed=401)
+  - assets/intent_classifier.tflite: 132000 bytes (128.91 KB, compressed=132000)
+  - assets/intent_vocab.json: 12901 bytes (12.6 KB, compressed=4889)

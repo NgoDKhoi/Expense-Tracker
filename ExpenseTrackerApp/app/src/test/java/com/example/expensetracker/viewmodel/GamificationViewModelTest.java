@@ -6,15 +6,36 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule;
 import androidx.lifecycle.MutableLiveData;
 
 import com.example.expensetracker.core.domain.Result;
+import com.example.expensetracker.core.domain.model.AiQueryResponse;
+import com.example.expensetracker.core.domain.model.AnomalyReason;
+import com.example.expensetracker.core.domain.model.AnomalyReport;
+import com.example.expensetracker.core.domain.model.CategoryModel;
+import com.example.expensetracker.core.domain.model.ChatTurn;
+import com.example.expensetracker.core.domain.model.FinancialIntent;
+import com.example.expensetracker.core.domain.model.IntentPrediction;
 import com.example.expensetracker.core.domain.model.LeaderboardProfileModel;
+import com.example.expensetracker.core.domain.model.PiggyTone;
 import com.example.expensetracker.core.domain.model.TransactionModel;
 import com.example.expensetracker.core.domain.model.UserModel;
+import com.example.expensetracker.core.domain.model.WalletModel;
+import com.example.expensetracker.core.domain.repository.IAnomalyDetector;
 import com.example.expensetracker.core.domain.repository.IAuthRepository;
+import com.example.expensetracker.core.domain.repository.IIntentClassifier;
 import com.example.expensetracker.core.domain.repository.ILeaderboardRepository;
+import com.example.expensetracker.core.domain.usecase.AnalyzeFinancialQueryUseCase;
+import com.example.expensetracker.core.domain.usecase.DetectSpendingAnomaliesUseCase;
+import com.example.expensetracker.core.domain.usecase.ForecastMonthlySpendingUseCase;
 import com.example.expensetracker.core.domain.usecase.GetAllTransactionsUseCase;
+import com.example.expensetracker.core.domain.usecase.GetAllWalletsUseCase;
+import com.example.expensetracker.core.domain.usecase.GetCategoriesUseCase;
+import com.example.expensetracker.core.domain.usecase.PiggyPersonaFormatter;
 import com.example.expensetracker.core.domain.usecase.SendAiChatPromptUseCase;
+import com.example.expensetracker.util.ChatHistoryStore;
+import com.example.expensetracker.util.CurrencyFormatter;
+import com.example.expensetracker.viewmodel.GamificationViewModel.AiEngineMode;
 import com.example.expensetracker.viewmodel.GamificationViewModel.ChatMessage;
 import com.example.expensetracker.viewmodel.GamificationViewModel.EvolutionStage;
+import com.example.expensetracker.viewmodel.GamificationViewModel.InsightsUiState;
 import com.example.expensetracker.viewmodel.GamificationViewModel.LeaderboardEntry;
 import com.example.expensetracker.viewmodel.GamificationViewModel.Mood;
 import com.example.expensetracker.viewmodel.GamificationViewModel.PiggyUiState;
@@ -28,20 +49,27 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -74,6 +102,7 @@ public class GamificationViewModelTest {
         when(prefs.contains(anyString())).thenReturn(false);
         when(prefs.edit()).thenReturn(editor);
         when(editor.putLong(anyString(), anyLong())).thenReturn(editor);
+        when(editor.putString(anyString(), anyString())).thenReturn(editor);
         when(editor.putStringSet(anyString(), anySet())).thenReturn(editor);
         when(sendAiChatPromptUseCase.isConfigured()).thenReturn(false);
 
@@ -351,6 +380,254 @@ public class GamificationViewModelTest {
         assertNotNull(messages);
         assertEquals(5, messages.size());
         assertTrue(messages.get(4).text.contains("65,000 ₫"));
+    }
+
+    @Test
+    public void aiEngineMode_defaultsToHybridAndPersistsSelection() {
+        assertEquals(AiEngineMode.HYBRID, viewModel.getAiEngineMode().getValue());
+
+        clearInvocations(editor);
+        viewModel.setAiEngineMode(AiEngineMode.LOCAL_ONLY);
+
+        assertEquals(AiEngineMode.LOCAL_ONLY, viewModel.getAiEngineMode().getValue());
+        verify(editor).putString(GamificationViewModel.KEY_AI_ENGINE_MODE, AiEngineMode.LOCAL_ONLY.name());
+        verify(editor).apply();
+    }
+
+    @Test
+    public void piggyTone_persistsAndUpdatesSpeechBubbleWithPersonaFormatter() {
+        IIntentClassifier classifier = mock(IIntentClassifier.class);
+        IAnomalyDetector detector = mock(IAnomalyDetector.class);
+        when(detector.getColdStartMinTransactions()).thenReturn(5);
+        when(detector.getPriorCategoryMean(anyString())).thenReturn(50_000.0);
+
+        GamificationViewModel mlVm = buildMlViewModel(classifier, detector);
+        assertEquals(PiggyTone.GENZ_PLAYFUL, mlVm.getPiggyTone().getValue());
+
+        clearInvocations(editor);
+        mlVm.setPiggyTone(PiggyTone.SAVAGE_ROAST);
+
+        assertEquals(PiggyTone.SAVAGE_ROAST, mlVm.getPiggyTone().getValue());
+        verify(editor).putString(GamificationViewModel.KEY_PIGGY_TONE, PiggyTone.SAVAGE_ROAST.name());
+        PiggyUiState state = mlVm.getPiggyState().getValue();
+        assertNotNull(state);
+        assertTrue(state.speechBubbleText.contains("đại gia") || state.speechBubbleText.contains("Heo tui"));
+    }
+
+    @Test
+    public void sendChatMessage_usesLocalTfliteByDefaultAndCallsCloudOnlyWhenEnabled() {
+        IIntentClassifier classifier = mock(IIntentClassifier.class);
+        when(classifier.getConfidenceThreshold()).thenReturn(0.65f);
+        when(classifier.classify("Hôm nay tiêu bao nhiêu rồi?"))
+                .thenReturn(Result.success(new IntentPrediction(
+                        FinancialIntent.QUERY_TODAY_SUMMARY, 0.96f, 14L, new float[9]
+                )));
+        when(classifier.classify("Thời tiết hôm nay sao?"))
+                .thenReturn(Result.success(new IntentPrediction(
+                        FinancialIntent.OUT_OF_SCOPE, 0.90f, 9L, new float[9]
+                )));
+
+        IAnomalyDetector detector = mock(IAnomalyDetector.class);
+        when(detector.getColdStartMinTransactions()).thenReturn(5);
+        when(detector.getPriorCategoryMean(anyString())).thenReturn(50_000.0);
+
+        when(sendAiChatPromptUseCase.isConfigured()).thenReturn(true);
+        when(sendAiChatPromptUseCase.execute(anyString(), eq("Thời tiết hôm nay sao?")))
+                .thenReturn(Result.success("Ngoài trời nắng đẹp nha!"));
+
+        GamificationViewModel mlVm = buildMlViewModel(classifier, detector);
+
+        // 1) Local NLU query under default LOCAL_ONLY mode
+        mlVm.sendChatMessage("Hôm nay tiêu bao nhiêu rồi?");
+        List<ChatMessage> msgs = mlVm.getChatMessages().getValue();
+        assertNotNull(msgs);
+        ChatMessage localReply = msgs.get(msgs.size() - 1);
+        assertNotNull(localReply.sourceBadge);
+        assertTrue(localReply.sourceBadge.contains("⚡ Local TFLite"));
+        assertTrue(localReply.sourceBadge.contains("14ms"));
+        assertTrue(localReply.sourceBadge.contains("96%"));
+
+        // 2) Out-of-scope under explicit LOCAL_ONLY mode MUST NOT call Gemini even when configured!
+        mlVm.setAiEngineMode(AiEngineMode.LOCAL_ONLY);
+        mlVm.sendChatMessage("Thời tiết hôm nay sao?");
+        msgs = mlVm.getChatMessages().getValue();
+        assertNotNull(msgs);
+        assertEquals("🐷 Offline", msgs.get(msgs.size() - 1).sourceBadge);
+        verify(sendAiChatPromptUseCase, never()).execute(anyString(), anyString());
+
+        // 3) Switching AiEngineMode back to HYBRID / CLOUD_GEMINI enables Gemini Cloud
+        mlVm.setAiEngineMode(AiEngineMode.CLOUD_GEMINI);
+        when(sendAiChatPromptUseCase.executeConversation(anyString(), anyList(), eq("Thời tiết hôm nay sao?")))
+                .thenReturn(Result.success("Ngoài trời nắng đẹp nha!"));
+        mlVm.sendChatMessage("Thời tiết hôm nay sao?");
+        msgs = mlVm.getChatMessages().getValue();
+        assertNotNull(msgs);
+        ChatMessage cloudReply = msgs.get(msgs.size() - 1);
+        assertEquals("Ngoài trời nắng đẹp nha!", cloudReply.text);
+        assertNotNull(cloudReply.sourceBadge);
+        assertTrue(cloudReply.sourceBadge.contains("💬 Heo Bạn Thân • Gemini"));
+    }
+
+    @Test
+    public void insightsState_tracksColdStartVsPersonalizedAndSurfacesAnomalies() {
+        IIntentClassifier classifier = mock(IIntentClassifier.class);
+        IAnomalyDetector detector = mock(IAnomalyDetector.class);
+        when(detector.getColdStartMinTransactions()).thenReturn(5);
+        when(detector.getPriorCategoryMean(anyString())).thenReturn(50_000.0);
+        when(detector.evaluate(any(TransactionModel.class), anyDouble(), anyDouble(), anyInt(), anyBoolean()))
+                .thenAnswer(inv -> {
+                    TransactionModel tx = inv.getArgument(0);
+                    boolean coldStart = inv.getArgument(4);
+                    boolean isAnomaly = tx.getAmount() >= 500_000.0;
+                    return Result.success(new AnomalyReport(
+                            tx,
+                            isAnomaly ? 88 : 12,
+                            isAnomaly ? 0.95 : 0.05,
+                            0.40,
+                            isAnomaly,
+                            isAnomaly ? AnomalyReason.OVER_DAILY_LIMIT : AnomalyReason.NORMAL,
+                            coldStart,
+                            4L
+                    ));
+                });
+
+        GamificationViewModel mlVm = buildMlViewModel(classifier, detector);
+
+        // < 5 expenses -> cold start baseline
+        transactionsLiveData.setValue(Arrays.asList(
+                expense(daysAgo(1), 40_000.0, "Food"),
+                expense(daysAgo(0), 50_000.0, "Drink")
+        ));
+        InsightsUiState coldState = mlVm.getInsightsState().getValue();
+        assertNotNull(coldState);
+        assertNotNull(coldState.forecast);
+        assertTrue(coldState.coldStartBaseline);
+        assertTrue(coldState.anomalies.isEmpty());
+        assertFalse(coldState.forecastComment.isEmpty());
+
+        // >= 5 expenses with 1 anomaly -> personalized baseline + anomaly surfaced
+        transactionsLiveData.setValue(Arrays.asList(
+                expense(daysAgo(4), 40_000.0, "Food"),
+                expense(daysAgo(3), 45_000.0, "Drink"),
+                expense(daysAgo(2), 50_000.0, "Food"),
+                expense(daysAgo(1), 40_000.0, "Transport"),
+                expense(daysAgo(0), 650_000.0, "Shopping")
+        ));
+        InsightsUiState personalState = mlVm.getInsightsState().getValue();
+        assertNotNull(personalState);
+        assertFalse(personalState.coldStartBaseline);
+        assertEquals(1, personalState.anomalies.size());
+        assertEquals(88, personalState.anomalies.get(0).getAnomalyScore());
+        assertFalse(personalState.anomalyComment.isEmpty());
+    }
+
+    @Test
+    public void chatHistory_persistsRestoresClearAndSyncsCurrency() {
+        Map<String, String> backing = new HashMap<>();
+        backing.put(CurrencyFormatter.KEY_CURRENCY_SYMBOL, "$");
+
+        SharedPreferences memPrefs = mock(SharedPreferences.class);
+        SharedPreferences.Editor memEditor = mock(SharedPreferences.Editor.class);
+        when(memPrefs.edit()).thenReturn(memEditor);
+        when(memPrefs.getString(anyString(), any())).thenAnswer(inv -> {
+            String k = inv.getArgument(0);
+            String d = inv.getArgument(1);
+            return backing.containsKey(k) ? backing.get(k) : d;
+        });
+        when(memEditor.putString(anyString(), anyString())).thenAnswer(inv -> {
+            backing.put(inv.getArgument(0), inv.getArgument(1));
+            return memEditor;
+        });
+        when(memEditor.putLong(anyString(), anyLong())).thenReturn(memEditor);
+        when(memEditor.putStringSet(anyString(), anySet())).thenReturn(memEditor);
+        when(memEditor.remove(anyString())).thenAnswer(inv -> {
+            backing.remove(inv.getArgument(0));
+            return memEditor;
+        });
+
+        IIntentClassifier classifier = mock(IIntentClassifier.class);
+        when(classifier.getConfidenceThreshold()).thenReturn(0.65f);
+        when(classifier.classify("Hôm nay tiêu bao nhiêu?"))
+                .thenReturn(Result.success(new IntentPrediction(FinancialIntent.QUERY_TODAY_SUMMARY, 0.95f, 5L, new float[9])));
+
+        IAnomalyDetector detector = mock(IAnomalyDetector.class);
+        when(detector.getColdStartMinTransactions()).thenReturn(5);
+        when(detector.getPriorCategoryMean(anyString())).thenReturn(50_000.0);
+
+        GetAllWalletsUseCase walletsUseCase = mock(GetAllWalletsUseCase.class);
+        GetCategoriesUseCase categoriesUseCase = mock(GetCategoriesUseCase.class);
+        when(walletsUseCase.execute()).thenReturn(new MutableLiveData<>());
+        when(categoriesUseCase.execute(anyString())).thenReturn(new MutableLiveData<>());
+
+        PiggyPersonaFormatter formatter = new PiggyPersonaFormatter();
+        DetectSpendingAnomaliesUseCase detectAnomalies = new DetectSpendingAnomaliesUseCase(detector);
+        ForecastMonthlySpendingUseCase forecastUseCase = new ForecastMonthlySpendingUseCase();
+        AnalyzeFinancialQueryUseCase analyzeUseCase = new AnalyzeFinancialQueryUseCase(
+                classifier, detectAnomalies, forecastUseCase, sendAiChatPromptUseCase, formatter
+        );
+        ChatHistoryStore store = new ChatHistoryStore(memPrefs);
+
+        GamificationViewModel vm1 = new GamificationViewModel(
+                getAllTransactionsUseCase, authRepository, memPrefs, sendAiChatPromptUseCase,
+                leaderboardRepository, walletsUseCase, categoriesUseCase, analyzeUseCase,
+                detectAnomalies, forecastUseCase, formatter, store, Runnable::run, () -> fixedNowMillis
+        );
+
+        vm1.sendChatMessage("Hôm nay tiêu bao nhiêu?");
+        List<ChatMessage> msgs = vm1.getChatMessages().getValue();
+        assertNotNull(msgs);
+        assertTrue(msgs.get(msgs.size() - 1).text.contains("$"));
+
+        // New ViewModel instance restores conversation from ChatHistoryStore
+        GamificationViewModel vm2 = new GamificationViewModel(
+                getAllTransactionsUseCase, authRepository, memPrefs, sendAiChatPromptUseCase,
+                leaderboardRepository, walletsUseCase, categoriesUseCase, analyzeUseCase,
+                detectAnomalies, forecastUseCase, formatter, store, Runnable::run, () -> fixedNowMillis
+        );
+        List<ChatMessage> restored = vm2.getChatMessages().getValue();
+        assertNotNull(restored);
+        assertEquals(msgs.size(), restored.size());
+        assertEquals("Hôm nay tiêu bao nhiêu?", restored.get(1).text);
+
+        // Clearing wipes persisted history and seeds fresh time-aware USD greeting
+        vm2.clearChatHistory();
+        List<ChatMessage> afterClear = vm2.getChatMessages().getValue();
+        assertNotNull(afterClear);
+        assertEquals(1, afterClear.size());
+        assertTrue(afterClear.get(0).text.contains("$"));
+        assertTrue(store.load().isEmpty());
+    }
+
+    private GamificationViewModel buildMlViewModel(IIntentClassifier classifier, IAnomalyDetector detector) {
+        GetAllWalletsUseCase walletsUseCase = mock(GetAllWalletsUseCase.class);
+        GetCategoriesUseCase categoriesUseCase = mock(GetCategoriesUseCase.class);
+        MutableLiveData<List<WalletModel>> walletsLd = new MutableLiveData<>();
+        MutableLiveData<List<CategoryModel>> catsLd = new MutableLiveData<>();
+        when(walletsUseCase.execute()).thenReturn(walletsLd);
+        when(categoriesUseCase.execute(anyString())).thenReturn(catsLd);
+
+        PiggyPersonaFormatter formatter = new PiggyPersonaFormatter();
+        DetectSpendingAnomaliesUseCase detectAnomalies = new DetectSpendingAnomaliesUseCase(detector);
+        ForecastMonthlySpendingUseCase forecastUseCase = new ForecastMonthlySpendingUseCase();
+        AnalyzeFinancialQueryUseCase analyzeUseCase = new AnalyzeFinancialQueryUseCase(
+                classifier, detectAnomalies, forecastUseCase, sendAiChatPromptUseCase, formatter
+        );
+
+        return new GamificationViewModel(
+                getAllTransactionsUseCase,
+                authRepository,
+                prefs,
+                sendAiChatPromptUseCase,
+                leaderboardRepository,
+                walletsUseCase,
+                categoriesUseCase,
+                analyzeUseCase,
+                detectAnomalies,
+                forecastUseCase,
+                formatter,
+                Runnable::run,
+                () -> fixedNowMillis
+        );
     }
 
     private Date daysAgo(int days) {

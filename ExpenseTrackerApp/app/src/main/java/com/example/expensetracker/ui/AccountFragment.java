@@ -40,6 +40,7 @@ import com.example.expensetracker.util.CsvExportHelper;
 import com.example.expensetracker.util.CurrencyFormatter;
 import com.example.expensetracker.viewmodel.AuthViewModel;
 import com.example.expensetracker.viewmodel.GamificationViewModel;
+import com.example.expensetracker.viewmodel.GamificationViewModel.AiEngineMode;
 import com.example.expensetracker.viewmodel.HomeViewModel;
 import com.example.expensetracker.widget.ReceiptWidgetProvider;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -148,6 +149,7 @@ public class AccountFragment extends BottomSheetDialogFragment {
         bindRow(R.id.row_daily_limit, R.drawable.ic_set_target, R.string.settings_row_daily_limit, v -> showDailyLimitDialog());
         bindRow(R.id.row_categories, R.drawable.ic_set_tag, R.string.settings_row_categories, v -> showManageCategoriesDialog());
         bindRow(R.id.row_export, R.drawable.ic_set_file, R.string.settings_row_export, v -> exportCsv());
+        bindRow(R.id.row_ai_engine, R.drawable.ic_chat, R.string.settings_row_ai_engine, v -> showAiEngineDialog());
 
         bindRow(R.id.row_name, R.drawable.ic_set_text, R.string.settings_row_name, v -> showChangeNameDialog());
         bindRow(R.id.row_password, R.drawable.ic_lock, R.string.settings_row_password, v -> showChangePasswordDialog());
@@ -165,6 +167,7 @@ public class AccountFragment extends BottomSheetDialogFragment {
 
         renderCurrencySummary();
         renderDailyLimit();
+        renderAiEngineMode(gamificationViewModel.getAiEngineMode().getValue());
     }
 
     private void bindQuick(int id, @DrawableRes int icon, @StringRes int label, View.OnClickListener onClick) {
@@ -295,6 +298,7 @@ public class AccountFragment extends BottomSheetDialogFragment {
                     CurrencyFormatter.formatCompact(requireContext(), state.dailyLimit)));
             renderDailyLimit();
         });
+        gamificationViewModel.getAiEngineMode().observe(getViewLifecycleOwner(), this::renderAiEngineMode);
     }
 
     private void renderBackup(@Nullable AuthViewModel.SyncInfo info) {
@@ -340,6 +344,59 @@ public class AccountFragment extends BottomSheetDialogFragment {
         GamificationViewModel.PiggyUiState state = gamificationViewModel.getPiggyState().getValue();
         double limit = state != null ? state.dailyLimit : GamificationViewModel.DEFAULT_DAILY_BUDGET_LIMIT;
         setRowValue(R.id.row_daily_limit, CurrencyFormatter.formatFull(requireContext(), limit));
+    }
+
+    private void renderAiEngineMode(@Nullable AiEngineMode mode) {
+        AiEngineMode safeMode = mode != null ? mode : AiEngineMode.HYBRID;
+        setRowValue(R.id.row_ai_engine, getString(aiEngineShortLabelRes(safeMode)));
+    }
+
+    @StringRes
+    private static int aiEngineShortLabelRes(AiEngineMode mode) {
+        if (mode == AiEngineMode.CLOUD_GEMINI) {
+            return R.string.ai_engine_mode_cloud_label;
+        }
+        if (mode == AiEngineMode.LOCAL_ONLY) {
+            return R.string.ai_engine_mode_local_label;
+        }
+        return R.string.ai_engine_mode_hybrid_label;
+    }
+
+    private void showAiEngineDialog() {
+        final AiEngineMode[] modes = {
+                AiEngineMode.HYBRID,
+                AiEngineMode.LOCAL_ONLY,
+                AiEngineMode.CLOUD_GEMINI
+        };
+        final CharSequence[] labels = {
+                getString(R.string.ai_engine_mode_hybrid_label) + "\n" + getString(R.string.ai_engine_mode_hybrid_desc),
+                getString(R.string.ai_engine_mode_local_label) + "\n" + getString(R.string.ai_engine_mode_local_desc),
+                getString(R.string.ai_engine_mode_cloud_label) + "\n" + getString(R.string.ai_engine_mode_cloud_desc)
+        };
+        AiEngineMode current = gamificationViewModel.getAiEngineMode().getValue();
+        int checkedItem = 0;
+        for (int i = 0; i < modes.length; i++) {
+            if (modes[i] == current) {
+                checkedItem = i;
+                break;
+            }
+        }
+
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.ai_engine_dialog_title)
+                .setSingleChoiceItems(labels, checkedItem, (dialog, which) -> {
+                    AiEngineMode chosen = modes[which];
+                    gamificationViewModel.setAiEngineMode(chosen);
+                    renderAiEngineMode(chosen);
+                    dialog.dismiss();
+                    Toast.makeText(
+                            requireContext(),
+                            getString(R.string.ai_engine_mode_updated, getString(aiEngineShortLabelRes(chosen))),
+                            Toast.LENGTH_SHORT
+                    ).show();
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
     }
 
     // --- actions ---

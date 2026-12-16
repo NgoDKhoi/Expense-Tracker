@@ -1,0 +1,29 @@
+{
+  "runtime": "KAGGLE",
+  "dataset_origin": "KAGGLE_INPUT",
+  "dataset_sha256": "f771e8a8",
+  "dataset_total": 2700,
+  "train_size": 1890,
+  "val_size": 405,
+  "test_size": 405,
+  "vocab_size": 725,
+  "export_precision": "FP32",
+  "model_size_kb": 128.91,
+  "keras_vs_tflite_max_abs_diff": 3.6e-07,
+  "avg_latency_ms": 0.0154,
+  "p95_latency_ms": 0.0175,
+  "baselines": {
+    "rule_based": {
+      "accuracy": 0.6765,
+      "macro_f1": 0.6878
+    },
+    "tfidf_logreg": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0
+    }
+  },
+  "tflite_conv1d": {
+    "accuracy": 0.9926,
+    "macro_f1": 0.9926
+  }
+}

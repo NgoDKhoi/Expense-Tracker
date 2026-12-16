@@ -49,6 +49,12 @@ public class ChatMessageAdapter extends RecyclerView.Adapter<ChatMessageAdapter.
             holder.llUserRow.setVisibility(View.GONE);
             holder.llPiggyRow.setVisibility(View.VISIBLE);
             holder.tvPiggyText.setText(msg.text);
+            if (msg.sourceBadge != null && !msg.sourceBadge.trim().isEmpty()) {
+                holder.tvPiggyMetaBadge.setText(msg.sourceBadge);
+                holder.tvPiggyMetaBadge.setVisibility(View.VISIBLE);
+            } else {
+                holder.tvPiggyMetaBadge.setVisibility(View.GONE);
+            }
         }
     }
 
@@ -60,6 +66,7 @@ public class ChatMessageAdapter extends RecyclerView.Adapter<ChatMessageAdapter.
     static class ViewHolder extends RecyclerView.ViewHolder {
         final LinearLayout llPiggyRow;
         final TextView tvPiggyText;
+        final TextView tvPiggyMetaBadge;
         final LinearLayout llUserRow;
         final TextView tvUserText;
 
@@ -67,6 +74,7 @@ public class ChatMessageAdapter extends RecyclerView.Adapter<ChatMessageAdapter.
             super(itemView);
             llPiggyRow = itemView.findViewById(R.id.ll_piggy_message_row);
             tvPiggyText = itemView.findViewById(R.id.tv_piggy_message_text);
+            tvPiggyMetaBadge = itemView.findViewById(R.id.tv_piggy_meta_badge);
             llUserRow = itemView.findViewById(R.id.ll_user_message_row);
             tvUserText = itemView.findViewById(R.id.tv_user_message_text);
         }

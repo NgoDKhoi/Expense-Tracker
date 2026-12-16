@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "feature_names": [
+    "log_amount",
+    "ratio_to_category_mean",
+    "ratio_to_daily_limit",
+    "hour_sin",
+    "hour_cos",
+    "is_weekend",
+    "same_day_tx_count_norm"
+  ],
+  "mean": [
+    4.84314442,
+    1.0282402,
+    0.4264603,
+    -0.32336092,
+    -0.24579456,
+    0.3426283,
+    0.1037081
+  ],
+  "std": [
+    0.29940706,
+    0.28329888,
+    0.2734336,
+    0.68048102,
+    0.60989201,
+    0.47458839,
+    0.04884804
+  ],
+  "threshold_mse": 0.41809306,
+  "threshold_percentile": 95,
+  "cold_start_min_transactions": 5,
+  "prior_category_means": {
+    "Food": 55000.0,
+    "Drink": 38000.0,
+    "Transport": 35000.0,
+    "Utilities": 180000.0,
+    "Shopping": 220000.0,
+    "Entertainment": 120000.0,
+    "Other": 80000.0,
+    "_default": 80000.0
+  }
+}

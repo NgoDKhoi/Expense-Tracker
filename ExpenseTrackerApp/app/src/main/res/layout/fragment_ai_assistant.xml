@@ -152,10 +152,21 @@
                 </LinearLayout>
 
                 <ImageButton
+                    android:id="@+id/btn_clear_chat"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="4dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cd_clear_chat"
+                    android:padding="7dp"
+                    android:src="@drawable/ic_delete"
+                    app:tint="@color/text_secondary" />
+
+                <ImageButton
                     android:id="@+id/btn_piggy_close"
                     android:layout_width="36dp"
                     android:layout_height="36dp"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="2dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/cd_close_ai_chat"
                     android:padding="6dp"
@@ -360,6 +371,85 @@
                 android:layout_height="1dp"
                 android:background="@color/divider_dark" />
 
+            <!-- Compact 1-Row AI Tone Selector + Read-Only Engine Indicator -->
+            <LinearLayout
+                android:id="@+id/ll_ai_tone_bar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="4dp">
+
+                <TextView
+                    android:id="@+id/chip_tone_genz"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_glass_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="@string/ai_tone_genz"
+                    android:textColor="@color/white"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/chip_tone_savage"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="@string/ai_tone_savage"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/chip_tone_formal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="@string/ai_tone_formal"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/tv_ai_engine_pill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_glass_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingHorizontal="9dp"
+                    android:paddingVertical="4dp"
+                    android:text="@string/ai_engine_pill_local"
+                    android:textColor="@color/income_green"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/divider_dark" />
+
             <!-- Main Conversation Area -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rv_piggy_chat"
@@ -441,12 +531,68 @@
                         android:id="@+id/chip_prompt_wallet_health"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
                         android:text="@string/chip_prompt_wallet_health"
                         android:textColor="@color/text_primary"
                         android:textSize="11.5sp"
                         app:chipBackgroundColor="@color/surface_dark"
                         app:chipMinHeight="32dp"
                         app:chipStrokeColor="@color/colorAccent"
+                        app:chipStrokeWidth="1dp"
+                        app:ensureMinTouchTargetSize="false" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_prompt_anomaly"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:text="@string/chip_prompt_anomaly"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11.5sp"
+                        app:chipBackgroundColor="@color/surface_dark"
+                        app:chipMinHeight="32dp"
+                        app:chipStrokeColor="@color/category_utilities"
+                        app:chipStrokeWidth="1dp"
+                        app:ensureMinTouchTargetSize="false" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_prompt_forecast"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:text="@string/chip_prompt_forecast"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11.5sp"
+                        app:chipBackgroundColor="@color/surface_dark"
+                        app:chipMinHeight="32dp"
+                        app:chipStrokeColor="@color/category_transport"
+                        app:chipStrokeWidth="1dp"
+                        app:ensureMinTouchTargetSize="false" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_prompt_food_suggest"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:text="@string/chip_prompt_food_suggest"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11.5sp"
+                        app:chipBackgroundColor="@color/surface_dark"
+                        app:chipMinHeight="32dp"
+                        app:chipStrokeColor="@color/income_green"
+                        app:chipStrokeWidth="1dp"
+                        app:ensureMinTouchTargetSize="false" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_prompt_buy_advice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/chip_prompt_buy_advice"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11.5sp"
+                        app:chipBackgroundColor="@color/surface_dark"
+                        app:chipMinHeight="32dp"
+                        app:chipStrokeColor="@color/category_shopping"
                         app:chipStrokeWidth="1dp"
                         app:ensureMinTouchTargetSize="false" />
                 </LinearLayout>

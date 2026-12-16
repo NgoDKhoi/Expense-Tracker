@@ -38,10 +38,12 @@ import androidx.transition.TransitionManager;
 import com.example.expensetracker.ExpenseTrackerApplication;
 import com.example.expensetracker.MainActivity;
 import com.example.expensetracker.R;
+import com.example.expensetracker.core.domain.model.PiggyTone;
 import com.example.expensetracker.ui.adapter.ChatMessageAdapter;
 import com.example.expensetracker.ui.adapter.LeaderboardAdapter;
 import com.example.expensetracker.util.CurrencyFormatter;
 import com.example.expensetracker.viewmodel.GamificationViewModel;
+import com.example.expensetracker.viewmodel.GamificationViewModel.AiEngineMode;
 import com.example.expensetracker.viewmodel.GamificationViewModel.PiggyUiState;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
@@ -94,6 +96,10 @@ public class AiAssistantFragment extends Fragment {
     private RecyclerView rvPiggyChat;
     private TextView tvTypingIndicator;
     private EditText etChatInput;
+    private TextView chipToneGenZ;
+    private TextView chipToneSavage;
+    private TextView chipToneFormal;
+    private TextView tvAiEnginePill;
 
     private boolean anchorRight = true;
     private boolean isPiggyPanelExpanded = false;
@@ -210,6 +216,10 @@ public class AiAssistantFragment extends Fragment {
         rvPiggyChat = view.findViewById(R.id.rv_piggy_chat);
         tvTypingIndicator = view.findViewById(R.id.tv_piggy_typing_indicator);
         etChatInput = view.findViewById(R.id.et_chat_input);
+        chipToneGenZ = view.findViewById(R.id.chip_tone_genz);
+        chipToneSavage = view.findViewById(R.id.chip_tone_savage);
+        chipToneFormal = view.findViewById(R.id.chip_tone_formal);
+        tvAiEnginePill = view.findViewById(R.id.tv_ai_engine_pill);
     }
 
     private void applyTailAlignment() {
@@ -270,6 +280,10 @@ public class AiAssistantFragment extends Fragment {
     private void setupInteractions(@NonNull View view) {
         vAiScrim.setOnClickListener(v -> requestClose());
         view.findViewById(R.id.btn_piggy_close).setOnClickListener(v -> requestClose());
+        View btnClearChat = view.findViewById(R.id.btn_clear_chat);
+        if (btnClearChat != null) {
+            btnClearChat.setOnClickListener(v -> showClearChatConfirmDialog());
+        }
         view.findViewById(R.id.ll_piggy_header_toggle).setOnClickListener(v ->
                 setPiggyDrawerExpanded(!isPiggyPanelExpanded, true));
 
@@ -304,6 +318,34 @@ public class AiAssistantFragment extends Fragment {
                 viewModel.sendChatMessage(getString(R.string.chip_prompt_streak_tips)));
         view.findViewById(R.id.chip_prompt_wallet_health).setOnClickListener(v ->
                 viewModel.sendChatMessage(getString(R.string.chip_prompt_wallet_health)));
+        view.findViewById(R.id.chip_prompt_anomaly).setOnClickListener(v ->
+                viewModel.sendChatMessage(getString(R.string.chip_prompt_anomaly_query)));
+        view.findViewById(R.id.chip_prompt_forecast).setOnClickListener(v ->
+                viewModel.sendChatMessage(getString(R.string.chip_prompt_forecast_query)));
+        View chipFoodSuggest = view.findViewById(R.id.chip_prompt_food_suggest);
+        if (chipFoodSuggest != null) {
+            chipFoodSuggest.setOnClickListener(v ->
+                    viewModel.sendChatMessage(getString(R.string.chip_prompt_food_suggest_query)));
+        }
+        View chipBuyAdvice = view.findViewById(R.id.chip_prompt_buy_advice);
+        if (chipBuyAdvice != null) {
+            chipBuyAdvice.setOnClickListener(v ->
+                    viewModel.sendChatMessage(getString(R.string.chip_prompt_buy_advice_query)));
+        }
+
+        if (chipToneGenZ != null) {
+            chipToneGenZ.setOnClickListener(v -> viewModel.setPiggyTone(PiggyTone.GENZ_PLAYFUL));
+        }
+        if (chipToneSavage != null) {
+            chipToneSavage.setOnClickListener(v -> viewModel.setPiggyTone(PiggyTone.SAVAGE_ROAST));
+        }
+        if (chipToneFormal != null) {
+            chipToneFormal.setOnClickListener(v -> viewModel.setPiggyTone(PiggyTone.FORMAL));
+        }
+        if (tvAiEnginePill != null) {
+            tvAiEnginePill.setOnClickListener(v ->
+                    Toast.makeText(requireContext(), R.string.ai_engine_settings_hint, Toast.LENGTH_LONG).show());
+        }
 
         view.findViewById(R.id.btn_send_chat).setOnClickListener(v -> submitChatInput());
 
@@ -534,6 +576,8 @@ public class AiAssistantFragment extends Fragment {
 
     private void observeViewModel() {
         viewModel.getPiggyState().observe(getViewLifecycleOwner(), this::renderPiggyState);
+        viewModel.getPiggyTone().observe(getViewLifecycleOwner(), this::renderToneSelection);
+        viewModel.getAiEngineMode().observe(getViewLifecycleOwner(), this::renderEnginePill);
 
         viewModel.getChatMessages().observe(getViewLifecycleOwner(), messages -> {
             chatAdapter.submitMessages(messages);
@@ -592,6 +636,53 @@ public class AiAssistantFragment extends Fragment {
         pbDailyBudget.setProgress(state.budgetProgressPercent);
         pbDailyBudget.setProgressTintList(barTint);
         tvDailyBudgetAmount.setText(budgetSummary);
+    }
+
+    private void renderToneSelection(@Nullable PiggyTone tone) {
+        PiggyTone active = tone != null ? tone : PiggyTone.GENZ_PLAYFUL;
+        styleToneChip(chipToneGenZ, active == PiggyTone.GENZ_PLAYFUL);
+        styleToneChip(chipToneSavage, active == PiggyTone.SAVAGE_ROAST);
+        styleToneChip(chipToneFormal, active == PiggyTone.FORMAL);
+    }
+
+    private void styleToneChip(@Nullable TextView chip, boolean selected) {
+        if (chip == null || getContext() == null) {
+            return;
+        }
+        int selectedBg = ContextCompat.getColor(requireContext(), R.color.expense_orange);
+        int selectedText = ContextCompat.getColor(requireContext(), R.color.white);
+        int unselectedText = ContextCompat.getColor(requireContext(), R.color.text_secondary);
+        chip.setTextColor(selected ? selectedText : unselectedText);
+        ViewCompat.setBackgroundTintList(chip, selected ? ColorStateList.valueOf(selectedBg) : null);
+    }
+
+    private void showClearChatConfirmDialog() {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.dialog_clear_chat_title)
+                .setMessage(R.string.dialog_clear_chat_message)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.action_clear_chat, (dialog, which) -> {
+                    viewModel.clearChatHistory();
+                    Toast.makeText(requireContext(), R.string.msg_chat_cleared, Toast.LENGTH_SHORT).show();
+                })
+                .show();
+    }
+
+    private void renderEnginePill(@Nullable AiEngineMode mode) {
+        if (tvAiEnginePill == null || getContext() == null) {
+            return;
+        }
+        AiEngineMode safeMode = mode != null ? mode : AiEngineMode.HYBRID;
+        if (safeMode == AiEngineMode.CLOUD_GEMINI) {
+            tvAiEnginePill.setText(R.string.ai_engine_pill_cloud);
+            tvAiEnginePill.setTextColor(ContextCompat.getColor(requireContext(), R.color.expense_orange));
+        } else if (safeMode == AiEngineMode.HYBRID) {
+            tvAiEnginePill.setText(R.string.ai_engine_pill_hybrid);
+            tvAiEnginePill.setTextColor(ContextCompat.getColor(requireContext(), R.color.income_green));
+        } else {
+            tvAiEnginePill.setText(R.string.ai_engine_pill_local);
+            tvAiEnginePill.setTextColor(ContextCompat.getColor(requireContext(), R.color.category_transport));
+        }
     }
 
     private int dp(float dp) {

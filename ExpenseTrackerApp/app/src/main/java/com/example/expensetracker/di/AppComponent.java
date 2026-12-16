@@ -5,6 +5,7 @@ import com.example.expensetracker.MainActivity;
 import com.example.expensetracker.core.database.di.DatabaseModule;
 import com.example.expensetracker.core.domain.usecase.SyncDataUseCase;
 import com.example.expensetracker.core.database.di.RepositoryModule;
+import com.example.expensetracker.core.ml.di.MlModule;
 import com.example.expensetracker.core.network.di.NetworkModule;
 import com.example.expensetracker.sync.WorkManagerSyncScheduler;
 import com.example.expensetracker.ui.AccountFragment;
@@ -28,6 +29,7 @@ import javax.inject.Singleton;
         DatabaseModule.class,
         RepositoryModule.class,
         NetworkModule.class,
+        MlModule.class,
         ViewModelModule.class
 })
 public interface AppComponent {

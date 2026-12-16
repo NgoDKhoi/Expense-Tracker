@@ -371,6 +371,7 @@
             <include android:id="@+id/row_daily_limit" layout="@layout/item_settings_row" />
             <include android:id="@+id/row_categories" layout="@layout/item_settings_row" />
             <include android:id="@+id/row_export" layout="@layout/item_settings_row" />
+            <include android:id="@+id/row_ai_engine" layout="@layout/item_settings_row" />
         </LinearLayout>
 
         <!-- Account (signed in only) -->

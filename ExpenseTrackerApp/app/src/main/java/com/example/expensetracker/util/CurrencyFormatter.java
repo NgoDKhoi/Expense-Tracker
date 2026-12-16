@@ -46,7 +46,14 @@ public final class CurrencyFormatter {
         if (context == null) {
             return SYMBOL_VND;
         }
-        String symbol = prefs(context).getString(KEY_CURRENCY_SYMBOL, SYMBOL_VND);
+        return getSymbol(prefs(context));
+    }
+
+    public static String getSymbol(SharedPreferences sharedPrefs) {
+        if (sharedPrefs == null) {
+            return SYMBOL_VND;
+        }
+        String symbol = sharedPrefs.getString(KEY_CURRENCY_SYMBOL, SYMBOL_VND);
         return (symbol == null || symbol.trim().isEmpty()) ? SYMBOL_VND : symbol.trim();
     }
 
@@ -61,14 +68,18 @@ public final class CurrencyFormatter {
 
     /** VND for 1 unit of the currency shown by this symbol; 1 for ₫ or an unknown symbol. */
     public static double vndPerUnit(Context context, String symbol) {
-        if (SYMBOL_USD.equals(symbol)) return readRate(context, KEY_VND_PER_USD, FALLBACK_VND_PER_USD);
-        if (SYMBOL_EUR.equals(symbol)) return readRate(context, KEY_VND_PER_EUR, FALLBACK_VND_PER_EUR);
+        return vndPerUnit(context != null ? prefs(context) : null, symbol);
+    }
+
+    public static double vndPerUnit(SharedPreferences sharedPrefs, String symbol) {
+        if (SYMBOL_USD.equals(symbol)) return readRate(sharedPrefs, KEY_VND_PER_USD, FALLBACK_VND_PER_USD);
+        if (SYMBOL_EUR.equals(symbol)) return readRate(sharedPrefs, KEY_VND_PER_EUR, FALLBACK_VND_PER_EUR);
         return 1;
     }
 
-    private static double readRate(Context context, String key, double fallback) {
-        if (context == null) return fallback;
-        double stored = Double.longBitsToDouble(prefs(context).getLong(key, Double.doubleToRawLongBits(fallback)));
+    private static double readRate(SharedPreferences sharedPrefs, String key, double fallback) {
+        if (sharedPrefs == null) return fallback;
+        double stored = Double.longBitsToDouble(sharedPrefs.getLong(key, Double.doubleToRawLongBits(fallback)));
         return stored > 0 ? stored : fallback;
     }
 

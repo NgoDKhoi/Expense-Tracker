@@ -2,15 +2,22 @@ package com.example.expensetracker.ui;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
+import androidx.cardview.widget.CardView;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
+import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.DefaultItemAnimator;
@@ -20,11 +27,16 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.expensetracker.ExpenseTrackerApplication;
 import com.example.expensetracker.R;
+import com.example.expensetracker.core.domain.model.AnomalyReason;
+import com.example.expensetracker.core.domain.model.AnomalyReport;
 import com.example.expensetracker.core.domain.model.CategoryModel;
 import com.example.expensetracker.core.domain.model.CategoryTotalModel;
+import com.example.expensetracker.core.domain.model.SpendingForecast;
 import com.example.expensetracker.core.domain.model.TransactionModel;
 import com.example.expensetracker.core.domain.model.WalletModel;
 import com.example.expensetracker.util.CurrencyFormatter;
+import com.example.expensetracker.viewmodel.GamificationViewModel;
+import com.example.expensetracker.viewmodel.GamificationViewModel.InsightsUiState;
 import com.example.expensetracker.viewmodel.HomeViewModel;
 import com.github.mikephil.charting.charts.BarChart;
 import com.github.mikephil.charting.charts.PieChart;
@@ -52,6 +64,7 @@ public class DashboardOverviewFragment extends Fragment {
     @Inject
     ViewModelProvider.Factory viewModelFactory;
     private HomeViewModel viewModel;
+    private GamificationViewModel gamificationViewModel;
     private TransactionAdapter adapter;
     private TextView tvTotalExpense;
     private TextView tvTotalIncome;
@@ -62,6 +75,16 @@ public class DashboardOverviewFragment extends Fragment {
     private PieChart pieChart;
     private BarChart barChart;
     private RecyclerView rvRecentExpenses;
+
+    private CardView cardAiInsights;
+    private TextView tvInsightsBaselineBadge;
+    private TextView tvForecastHeadline;
+    private TextView tvForecastStatusBadge;
+    private ProgressBar pbForecastProgress;
+    private TextView tvForecastComment;
+    private TextView tvAnomalyBadge;
+    private TextView tvAnomalyComment;
+    private InsightsUiState latestInsightsState;
 
     private boolean isChartInitialized = false;
     private boolean showBarChart = false;
@@ -87,6 +110,7 @@ public class DashboardOverviewFragment extends Fragment {
 
         ((ExpenseTrackerApplication) requireActivity().getApplication()).getAppComponent().inject(this);
         viewModel = new ViewModelProvider(this, viewModelFactory).get(HomeViewModel.class);
+        gamificationViewModel = new ViewModelProvider(requireActivity(), viewModelFactory).get(GamificationViewModel.class);
 
         tvTotalExpense = view.findViewById(R.id.tv_total_expense);
         tvTotalIncome = view.findViewById(R.id.tv_total_income);
@@ -97,6 +121,15 @@ public class DashboardOverviewFragment extends Fragment {
         pieChart = view.findViewById(R.id.pie_chart);
         barChart = view.findViewById(R.id.bar_chart);
         rvRecentExpenses = view.findViewById(R.id.rv_recent_expenses);
+
+        cardAiInsights = view.findViewById(R.id.card_ai_insights);
+        tvInsightsBaselineBadge = view.findViewById(R.id.tv_insights_baseline_badge);
+        tvForecastHeadline = view.findViewById(R.id.tv_forecast_headline);
+        tvForecastStatusBadge = view.findViewById(R.id.tv_forecast_status_badge);
+        pbForecastProgress = view.findViewById(R.id.pb_forecast_progress);
+        tvForecastComment = view.findViewById(R.id.tv_forecast_comment);
+        tvAnomalyBadge = view.findViewById(R.id.tv_anomaly_badge);
+        tvAnomalyComment = view.findViewById(R.id.tv_anomaly_comment);
 
         adapter = new TransactionAdapter();
         adapter.setOnTransactionClickListener(this::openEditTransaction);
@@ -213,6 +246,11 @@ public class DashboardOverviewFragment extends Fragment {
             }
         });
 
+        gamificationViewModel.getInsightsState().observe(getViewLifecycleOwner(), state -> {
+            latestInsightsState = state;
+            renderAiInsights(state);
+        });
+
         currencyPrefs = requireContext().getSharedPreferences(CurrencyFormatter.PREFS_NAME, Context.MODE_PRIVATE);
         currencyPrefsListener = (prefs, key) -> {
             if (CurrencyFormatter.KEY_CURRENCY_SYMBOL.equals(key) && isAdded()) {
@@ -250,7 +288,112 @@ public class DashboardOverviewFragment extends Fragment {
         tvTotalBalance.setText(getString(R.string.label_total_balance) + ": "
                 + CurrencyFormatter.formatCompact(requireContext(), latestTotalBalance));
         renderTotalsAndSavings();
+        renderAiInsights(latestInsightsState);
         adapter.notifyDataSetChanged();
+    }
+
+    private void renderAiInsights(@Nullable InsightsUiState state) {
+        if (cardAiInsights == null || !isAdded()) {
+            return;
+        }
+        if (state == null || state.forecast == null) {
+            cardAiInsights.setVisibility(View.GONE);
+            return;
+        }
+        cardAiInsights.setVisibility(View.VISIBLE);
+
+        tvInsightsBaselineBadge.setText(state.coldStartBaseline
+                ? R.string.insights_baseline_cold_start
+                : R.string.insights_baseline_personalized);
+
+        SpendingForecast forecast = state.forecast;
+        String projectedFormatted = CurrencyFormatter.formatFull(requireContext(), forecast.getProjectedMonthEndSpent());
+        String budgetFormatted = CurrencyFormatter.formatFull(requireContext(), forecast.getMonthlyBudget());
+        tvForecastHeadline.setText(getString(R.string.insights_forecast_headline, projectedFormatted, budgetFormatted));
+
+        int progressPct = forecast.getMonthlyBudget() > 0
+                ? Math.min(100, (int) Math.round((forecast.getProjectedMonthEndSpent() / forecast.getMonthlyBudget()) * 100.0))
+                : 0;
+        int statusColor = ContextCompat.getColor(requireContext(), forecastColorRes(forecast.getStatus()));
+        tvForecastStatusBadge.setText(forecastStatusLabelRes(forecast.getStatus()));
+        tvForecastStatusBadge.setTextColor(statusColor);
+        ViewCompat.setBackgroundTintList(
+                tvForecastStatusBadge,
+                ColorStateList.valueOf(ColorUtils.setAlphaComponent(statusColor, 48))
+        );
+        pbForecastProgress.setProgress(progressPct);
+        pbForecastProgress.setProgressTintList(ColorStateList.valueOf(statusColor));
+        tvForecastComment.setText(state.forecastComment);
+
+        if (state.anomalies.isEmpty()) {
+            int safeColor = ContextCompat.getColor(requireContext(), R.color.income_green);
+            tvAnomalyBadge.setText(R.string.insights_anomaly_safe_badge);
+            tvAnomalyBadge.setTextColor(safeColor);
+            ViewCompat.setBackgroundTintList(
+                    tvAnomalyBadge,
+                    ColorStateList.valueOf(ColorUtils.setAlphaComponent(safeColor, 48))
+            );
+            if (state.anomalyComment != null && !state.anomalyComment.isEmpty()) {
+                tvAnomalyComment.setText(state.anomalyComment);
+            } else {
+                tvAnomalyComment.setText(R.string.insights_anomaly_safe_comment);
+            }
+        } else {
+            AnomalyReport top = state.anomalies.get(0);
+            int alertColor = ContextCompat.getColor(requireContext(), R.color.expense_orange);
+            tvAnomalyBadge.setText(getString(
+                    R.string.insights_anomaly_alert_badge,
+                    top.getAnomalyScore(),
+                    getString(anomalyReasonLabelRes(top.getReason()))
+            ));
+            tvAnomalyBadge.setTextColor(alertColor);
+            ViewCompat.setBackgroundTintList(
+                    tvAnomalyBadge,
+                    ColorStateList.valueOf(ColorUtils.setAlphaComponent(alertColor, 48))
+            );
+            tvAnomalyComment.setText(state.anomalyComment);
+        }
+    }
+
+    private static int forecastColorRes(SpendingForecast.Status status) {
+        if (status == SpendingForecast.Status.OVER_BUDGET) {
+            return R.color.expense_orange;
+        }
+        if (status == SpendingForecast.Status.WARNING) {
+            return R.color.category_utilities;
+        }
+        return R.color.income_green;
+    }
+
+    @StringRes
+    private static int forecastStatusLabelRes(SpendingForecast.Status status) {
+        if (status == SpendingForecast.Status.OVER_BUDGET) {
+            return R.string.insights_forecast_status_over;
+        }
+        if (status == SpendingForecast.Status.WARNING) {
+            return R.string.insights_forecast_status_warning;
+        }
+        return R.string.insights_forecast_status_safe;
+    }
+
+    @StringRes
+    private static int anomalyReasonLabelRes(AnomalyReason reason) {
+        if (reason == null) {
+            return R.string.insights_reason_normal;
+        }
+        switch (reason) {
+            case LATE_NIGHT_SPEND:
+                return R.string.insights_reason_late_night;
+            case OVER_DAILY_LIMIT:
+                return R.string.insights_reason_over_limit;
+            case BURST_FREQUENCY:
+                return R.string.insights_reason_burst;
+            case SPIKE_VS_CATEGORY:
+                return R.string.insights_reason_spike;
+            case NORMAL:
+            default:
+                return R.string.insights_reason_normal;
+        }
     }
 
     private void setupPieChart(List<CategoryTotalModel> categoryTotals) {

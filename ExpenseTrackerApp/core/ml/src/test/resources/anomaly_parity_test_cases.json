@@ -1,0 +1,222 @@
+[
+  {
+    "expected": "NORMAL",
+    "input": {
+      "category": "Food",
+      "amount": 50000.0,
+      "category_mean": 55000.0,
+      "daily_budget_limit": 150000.0,
+      "hour": 12,
+      "is_weekend": false,
+      "same_day_tx_count": 2
+    },
+    "raw_features": [
+      4.698979,
+      0.909091,
+      0.333333,
+      0.0,
+      -1.0,
+      0.0,
+      0.1
+    ],
+    "scaled_features": [
+      -0.481503,
+      -0.420578,
+      -0.340583,
+      0.475195,
+      -1.236621,
+      -0.721948,
+      -0.075911
+    ],
+    "reconstructed_features": [
+      -0.534923,
+      -0.25222,
+      -0.587425,
+      0.358734,
+      -1.111445,
+      -0.66326,
+      0.027475
+    ],
+    "keras_mse": 0.01935619,
+    "tflite_mse": 0.01935622,
+    "anomaly_score": 3,
+    "is_anomalous": false,
+    "reason": "NORMAL"
+  },
+  {
+    "expected": "LATE_NIGHT_SPEND",
+    "input": {
+      "category": "Shopping",
+      "amount": 420000.0,
+      "category_mean": 220000.0,
+      "daily_budget_limit": 200000.0,
+      "hour": 2,
+      "is_weekend": false,
+      "same_day_tx_count": 1
+    },
+    "raw_features": [
+      5.62325,
+      1.909091,
+      2.1,
+      0.5,
+      0.866025,
+      0.0,
+      0.05
+    ],
+    "scaled_features": [
+      2.605503,
+      3.109263,
+      6.120461,
+      1.209969,
+      1.822978,
+      -0.721948,
+      -1.099493
+    ],
+    "reconstructed_features": [
+      4.316339,
+      0.886522,
+      4.587523,
+      -0.323339,
+      -0.010449,
+      -1.039422,
+      0.138716
+    ],
+    "keras_mse": 2.50912404,
+    "tflite_mse": 2.50912452,
+    "anomaly_score": 100,
+    "is_anomalous": true,
+    "reason": "LATE_NIGHT_SPEND"
+  },
+  {
+    "expected": "SPIKE_VS_CATEGORY",
+    "input": {
+      "category": "Food",
+      "amount": 450000.0,
+      "category_mean": 55000.0,
+      "daily_budget_limit": 300000.0,
+      "hour": 19,
+      "is_weekend": true,
+      "same_day_tx_count": 2
+    },
+    "raw_features": [
+      5.653213,
+      8.181818,
+      1.5,
+      -0.965926,
+      0.258819,
+      1.0,
+      0.1
+    ],
+    "scaled_features": [
+      2.705578,
+      25.250992,
+      3.926144,
+      -0.94428,
+      0.827382,
+      1.385141,
+      -0.075911
+    ],
+    "reconstructed_features": [
+      7.971319,
+      10.555987,
+      8.443408,
+      -0.955957,
+      0.752416,
+      -1.490344,
+      6.472049
+    ],
+    "keras_mse": 45.03240585,
+    "tflite_mse": 45.03240204,
+    "anomaly_score": 100,
+    "is_anomalous": true,
+    "reason": "SPIKE_VS_CATEGORY"
+  },
+  {
+    "expected": "OVER_DAILY_LIMIT",
+    "input": {
+      "category": "Utilities",
+      "amount": 650000.0,
+      "category_mean": 180000.0,
+      "daily_budget_limit": 120000.0,
+      "hour": 15,
+      "is_weekend": false,
+      "same_day_tx_count": 1
+    },
+    "raw_features": [
+      5.812914,
+      3.611111,
+      5.416667,
+      -0.707107,
+      -0.707107,
+      0.0,
+      0.05
+    ],
+    "scaled_features": [
+      3.238966,
+      9.117124,
+      18.250158,
+      -0.563933,
+      -0.756383,
+      -0.721948,
+      -1.099493
+    ],
+    "reconstructed_features": [
+      9.883101,
+      6.295952,
+      11.041164,
+      0.557126,
+      -0.435456,
+      1.129121,
+      3.527153
+    ],
+    "keras_mse": 18.60931396,
+    "tflite_mse": 18.60931778,
+    "anomaly_score": 100,
+    "is_anomalous": true,
+    "reason": "SPIKE_VS_CATEGORY"
+  },
+  {
+    "expected": "BURST_FREQUENCY",
+    "input": {
+      "category": "Drink",
+      "amount": 40000.0,
+      "category_mean": 38000.0,
+      "daily_budget_limit": 200000.0,
+      "hour": 16,
+      "is_weekend": false,
+      "same_day_tx_count": 14
+    },
+    "raw_features": [
+      4.602071,
+      1.052632,
+      0.2,
+      -0.866025,
+      -0.5,
+      0.0,
+      0.7
+    ],
+    "scaled_features": [
+      -0.80517,
+      0.086098,
+      -0.828209,
+      -0.797472,
+      -0.416804,
+      -0.721948,
+      12.207078
+    ],
+    "reconstructed_features": [
+      -0.071748,
+      -3.223866,
+      0.488179,
+      -0.341536,
+      0.779664,
+      -2.375638,
+      11.774973
+    ],
+    "keras_mse": 2.54106712,
+    "tflite_mse": 2.54106665,
+    "anomaly_score": 100,
+    "is_anomalous": true,
+    "reason": "SPIKE_VS_CATEGORY"
+  }
+]

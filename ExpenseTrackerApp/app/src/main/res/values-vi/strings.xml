@@ -298,4 +298,51 @@ Android: %2$s
 Thiết bị: %3$s</string>
     <string name="settings_no_email_app">Máy chưa có ứng dụng email</string>
     <string name="settings_saving">Đang lưu…</string>
+
+    <!-- Phase 5.3: On-device AI Tone, Engine Settings & Dashboard Insights -->
+    <string name="ai_tone_genz">GenZ</string>
+    <string name="ai_tone_savage">Gắt</string>
+    <string name="ai_tone_formal">Chuẩn</string>
+    <string name="ai_engine_pill_local">⚡ Local AI</string>
+    <string name="ai_engine_pill_hybrid">🤝 Hybrid AI</string>
+    <string name="ai_engine_pill_cloud">☁️ Cloud AI</string>
+    <string name="ai_engine_settings_hint">Vào Tài khoản → Cài đặt → Chế độ trợ lý AI để chuyển đổi Hybrid / Local / Cloud</string>
+    <string name="settings_row_ai_engine">Chế độ trợ lý AI</string>
+    <string name="ai_engine_dialog_title">Chọn chế độ trợ lý AI</string>
+    <string name="ai_engine_mode_local_label">Local TFLite (Offline 100%)</string>
+    <string name="ai_engine_mode_hybrid_label">Hybrid (Mặc định)</string>
+    <string name="ai_engine_mode_cloud_label">Gemini Cloud</string>
+    <string name="ai_engine_mode_local_desc">100% mô hình TFLite &amp; Small-Talk trên máy, 0 gọi Gemini API</string>
+    <string name="ai_engine_mode_hybrid_desc">Số liệu chạy Local TFLite (&lt;1ms), tâm sự/hỏi mở dùng Gemini nhớ mạch chat</string>
+    <string name="ai_engine_mode_cloud_desc">Ưu tiên Gemini Cloud Multi-turn nếu có mạng &amp; API key</string>
+    <string name="ai_engine_mode_updated">Đã chuyển sang chế độ: %1$s</string>
+    <string name="chip_prompt_anomaly">🚨 Bất thường</string>
+    <string name="chip_prompt_anomaly_query">Kiểm tra giao dịch bất thường gần đây</string>
+    <string name="chip_prompt_forecast">🔮 Dự báo tháng</string>
+    <string name="chip_prompt_forecast_query">Dự báo chi tiêu cuối tháng này</string>
+    <string name="chip_prompt_food_suggest">🍜 Tối nay ăn gì?</string>
+    <string name="chip_prompt_food_suggest_query">Tối nay ăn gì cho hợp túi tiền nhỉ?</string>
+    <string name="chip_prompt_buy_advice">🛍️ Có nên mua?</string>
+    <string name="chip_prompt_buy_advice_query">Có nên tự thưởng mua một món 150k hôm nay không?</string>
+    <string name="cd_clear_chat">Làm mới cuộc trò chuyện</string>
+    <string name="dialog_clear_chat_title">Làm mới cuộc trò chuyện?</string>
+    <string name="dialog_clear_chat_message">Toàn bộ lịch sử trò chuyện với Heo trên máy sẽ được xóa để bắt đầu mạch mới.</string>
+    <string name="action_clear_chat">Làm mới</string>
+    <string name="msg_chat_cleared">Đã làm mới cuộc trò chuyện</string>
+
+    <string name="dashboard_ai_insights_title">⚡ Phân tích AI Offline</string>
+    <string name="insights_baseline_cold_start">Chuẩn chung (&lt;5 GD)</string>
+    <string name="insights_baseline_personalized">Đã cá nhân hóa</string>
+    <string name="insights_forecast_headline">Dự báo: %1$s / %2$s</string>
+    <string name="insights_forecast_status_safe">An toàn</string>
+    <string name="insights_forecast_status_warning">Cảnh báo</string>
+    <string name="insights_forecast_status_over">Vượt ngân sách</string>
+    <string name="insights_anomaly_safe_badge">✅ An toàn</string>
+    <string name="insights_anomaly_safe_comment">Chưa phát hiện giao dịch bất thường nào trong 30 ngày gần đây.</string>
+    <string name="insights_anomaly_alert_badge">⚠️ %1$d/100 • %2$s</string>
+    <string name="insights_reason_late_night">Chi tiêu khuya</string>
+    <string name="insights_reason_over_limit">Vượt hạn mức ngày</string>
+    <string name="insights_reason_burst">Tần suất dồn dập</string>
+    <string name="insights_reason_spike">Tăng đột biến danh mục</string>
+    <string name="insights_reason_normal">Bình thường</string>
 </resources>
