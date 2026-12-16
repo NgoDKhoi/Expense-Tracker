@@ -21,6 +21,7 @@ public class ConversationalQueryDetectorTest {
         assertEquals(ConversationType.PURCHASE_DECISION, ConversationalQueryDetector.detect("Có nên mua đôi giày 500k không?"));
         assertEquals(ConversationType.PURCHASE_DECISION, ConversationalQueryDetector.detect("tui tiêu thêm 10k nha"));
         assertEquals(ConversationType.PURCHASE_DECISION, ConversationalQueryDetector.detect("chi thêm 50k được ko"));
+        assertEquals(ConversationType.PURCHASE_DECISION, ConversationalQueryDetector.detect("Mỳ đặt shoppee food giá 60k thì sao 🙄"));
         assertEquals(ConversationType.FOOD_LEISURE_SUGGEST, ConversationalQueryDetector.detect("Tối nay ăn gì cho hợp túi tiền nhỉ?"));
     }
 

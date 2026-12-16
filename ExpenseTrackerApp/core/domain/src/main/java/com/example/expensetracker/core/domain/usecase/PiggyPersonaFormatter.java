@@ -742,6 +742,17 @@ public class PiggyPersonaFormatter {
                     return "Úi Gemini đang quá tải nhẹ (HTTP 429), bồ đợi tầm một phút nhắn lại nha! Trong lúc chờ cứ hỏi Heo số liệu hôm nay, ký gửi hoặc ăn gì tối nay nè.";
             }
         }
+        if ("HTTP_503".equals(errorCode)) {
+            switch (safeTone) {
+                case SAVAGE_ROAST:
+                    return "Server Gemini đang kẹt xe giờ cao điểm (503) rồi chủ tịch ơi, chứ không phải tại Wi-Fi đâu! Đợi vài giây nhắn lại, hoặc hỏi số liệu ví & ký gửi tui trả lời liền.";
+                case FORMAL:
+                    return "Máy chủ Gemini Cloud đang quá tải tạm thời (HTTP 503). Bạn vui lòng thử gửi lại sau vài giây; các tính năng tra cứu chi tiêu, ký gửi và cân nhắc ngân sách tại máy vẫn sẵn sàng.";
+                case GENZ_PLAYFUL:
+                default:
+                    return "Server Gemini đang hơi nghẽn nhẹ (HTTP 503) chứ không phải mất mạng đâu bồ ơi! Đợi vài giây nhắn lại, hoặc hỏi Heo 'hôm nay tiêu bao nhiêu', 'ai đang nợ tui' là có ngay nha!";
+            }
+        }
         return formatOfflineFallback(safeTone);
     }
 

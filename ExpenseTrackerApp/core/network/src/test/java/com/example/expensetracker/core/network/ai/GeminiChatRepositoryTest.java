@@ -163,6 +163,59 @@ public class GeminiChatRepositoryTest {
 
     @Test
     @SuppressWarnings("unchecked")
+    public void defaultModelChainStartsWithFlashLiteLatestAndFallsBackOn503() throws Exception {
+        assertEquals("gemini-flash-lite-latest", GeminiChatRepositoryImpl.DEFAULT_MODELS.get(0));
+
+        GeminiApi api = mock(GeminiApi.class);
+        Call<GeminiResponse> call503 = mock(Call.class);
+        Call<GeminiResponse> callOk = mock(Call.class);
+
+        ResponseBody errBody = ResponseBody.create(MediaType.parse("application/json"), "{\"error\":\"overloaded\"}");
+        when(call503.execute()).thenReturn(Response.error(503, errBody));
+
+        GeminiResponse okResp = new GeminiResponse();
+        GeminiResponse.Candidate cand = new GeminiResponse.Candidate();
+        GeminiResponse.Content content = new GeminiResponse.Content();
+        GeminiResponse.Part part = new GeminiResponse.Part();
+        part.text = "60k hơi xót ví nha bồ ơi!";
+        content.parts = Arrays.asList(part);
+        cand.content = content;
+        okResp.candidates = Arrays.asList(cand);
+        when(callOk.execute()).thenReturn(Response.success(okResp));
+
+        when(api.generateContent(eq("gemini-flash-lite-latest"), eq("test-key"), any(GeminiRequest.class))).thenReturn(call503);
+        when(api.generateContent(eq("gemini-3.5-flash-lite"), eq("test-key"), any(GeminiRequest.class))).thenReturn(callOk);
+
+        GeminiChatRepositoryImpl repo = new GeminiChatRepositoryImpl(
+                api, "test-key", GeminiChatRepositoryImpl.DEFAULT_MODELS
+        );
+        Result<String> res = repo.sendConversation("Sys", null, "Mỳ đặt shoppee food giá 60k thì sao");
+        assertTrue(res.isSuccess());
+        assertEquals("60k hơi xót ví nha bồ ơi!", res.getData());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void sendConversation_preserves503OverTrailing404WhenAllModelsFail() throws Exception {
+        GeminiApi api = mock(GeminiApi.class);
+        Call<GeminiResponse> call503 = mock(Call.class);
+        Call<GeminiResponse> call404 = mock(Call.class);
+        when(call503.execute()).thenReturn(Response.error(503, ResponseBody.create(MediaType.parse("application/json"), "{}")));
+        when(call404.execute()).thenReturn(Response.error(404, ResponseBody.create(MediaType.parse("application/json"), "{}")));
+
+        when(api.generateContent(eq("gemini-flash-lite-latest"), eq("k"), any())).thenReturn(call503);
+        when(api.generateContent(eq("gemini-3.5-flash-lite"), eq("k"), any())).thenReturn(call404);
+
+        GeminiChatRepositoryImpl repo = new GeminiChatRepositoryImpl(
+                api, "k", Arrays.asList("gemini-flash-lite-latest", "gemini-3.5-flash-lite")
+        );
+        Result<String> res = repo.sendConversation("Sys", null, "Alo");
+        assertFalse(res.isSuccess());
+        assertEquals("HTTP_503", res.getMessage());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
     public void sendConversation_stopsImmediatelyOnUnauthorized403() throws Exception {
         GeminiApi api = mock(GeminiApi.class);
         Call<GeminiResponse> call403 = mock(Call.class);

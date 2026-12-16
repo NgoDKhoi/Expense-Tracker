@@ -25,9 +25,10 @@ public class GeminiChatRepositoryImpl implements IAiChatRepository {
 
     private static final String TAG = "GeminiChat";
     static final List<String> DEFAULT_MODELS = Collections.unmodifiableList(Arrays.asList(
-            "gemini-2.5-flash",
-            "gemini-2.5-flash-lite",
-            "gemini-2.0-flash"
+            "gemini-flash-lite-latest",
+            "gemini-3.5-flash-lite",
+            "gemini-3.1-flash-lite",
+            "gemini-3.5-flash"
     ));
 
     private final GeminiApi geminiApi;
@@ -78,6 +79,7 @@ public class GeminiChatRepositoryImpl implements IAiChatRepository {
         }
 
         String lastErrorCode = "NETWORK_ERROR";
+        String preferredErrorCode = null;
         Exception lastException = null;
 
         for (String model : modelChain) {
@@ -100,6 +102,9 @@ public class GeminiChatRepositoryImpl implements IAiChatRepository {
 
                 int code = response.code();
                 lastErrorCode = "HTTP_" + code;
+                if (code == 429 || (code == 503 && !"HTTP_429".equals(preferredErrorCode))) {
+                    preferredErrorCode = lastErrorCode;
+                }
                 String snippet = readErrorSnippet(response.errorBody());
                 logWarn("Model " + model + " failed: " + lastErrorCode + (snippet.isEmpty() ? "" : " -> " + snippet));
 
@@ -116,7 +121,7 @@ public class GeminiChatRepositoryImpl implements IAiChatRepository {
             }
         }
 
-        return Result.error(lastErrorCode, lastException);
+        return Result.error(preferredErrorCode != null ? preferredErrorCode : lastErrorCode, lastException);
     }
 
     private static boolean shouldRetryHttpCode(int code) {

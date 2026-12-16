@@ -73,8 +73,9 @@ function Unpack-OutputZip {
     }
 }
 
-$resolvedIntent = Resolve-LatestZip -ExplicitPath $IntentZip -Pattern "*intent_nlu_artifacts*.zip"
-$resolvedAnomaly = Resolve-LatestZip -ExplicitPath $AnomalyZip -Pattern "*anomaly_autoencoder_artifacts*.zip"
+$hasExplicit = [bool]$IntentZip -or [bool]$AnomalyZip
+$resolvedIntent = if ($hasExplicit -and -not $IntentZip) { "" } else { Resolve-LatestZip -ExplicitPath $IntentZip -Pattern "*intent_nlu_artifacts*.zip" }
+$resolvedAnomaly = if ($hasExplicit -and -not $AnomalyZip) { "" } else { Resolve-LatestZip -ExplicitPath $AnomalyZip -Pattern "*anomaly_autoencoder_artifacts*.zip" }
 
 if (-not $resolvedIntent -and -not $resolvedAnomaly) {
     throw "Khong tim thay intent_nlu_artifacts.zip hoac anomaly_autoencoder_artifacts.zip trong ml/, repo root hoac Downloads."

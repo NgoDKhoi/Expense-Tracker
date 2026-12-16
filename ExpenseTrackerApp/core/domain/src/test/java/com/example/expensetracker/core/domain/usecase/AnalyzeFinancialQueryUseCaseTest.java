@@ -172,7 +172,7 @@ public class AnalyzeFinancialQueryUseCaseTest {
         assertTrue(unconfiguredRes.getReplyText().contains("GEMINI_API_KEY"));
         assertFalse(unconfiguredRes.getReplyText().contains("chưa bật Hybrid"));
 
-        // 4) Rate-limited 429 reports specific rate-limit message
+        // 4) Rate-limited 429 & Busy 503 report specific messages (never blame Wi-Fi)
         when(sendAiChatPromptUseCase.isConfigured()).thenReturn(true);
         when(sendAiChatPromptUseCase.execute(anyString(), anyString()))
                 .thenReturn(Result.error("HTTP_429", null));
@@ -183,6 +183,17 @@ public class AnalyzeFinancialQueryUseCaseTest {
         );
         assertEquals(Source.OFFLINE_FALLBACK, rateLimitedRes.getSource());
         assertTrue(rateLimitedRes.getReplyText().contains("429"));
+
+        when(sendAiChatPromptUseCase.execute(anyString(), anyString()))
+                .thenReturn(Result.error("HTTP_503", null));
+        AiQueryResponse busy503Res = analyzeUseCase.execute(
+                baseBuilder("Cuối tuần này nên cân đối ví thế nào?")
+                        .tone(PiggyTone.GENZ_PLAYFUL)
+                        .build()
+        );
+        assertEquals(Source.OFFLINE_FALLBACK, busy503Res.getSource());
+        assertTrue(busy503Res.getReplyText().contains("503"));
+        assertFalse(busy503Res.getReplyText().contains("sóng mạng"));
     }
 
     @Test

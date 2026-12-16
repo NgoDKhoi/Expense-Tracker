@@ -1,46 +1,46 @@
 {
-  "runtime": "KAGGLE",
+  "runtime": "COLAB",
   "dataset_origin": "github_raw:https://raw.githubusercontent.com/NgoDKhoi/Expense-Tracker/main/ml/intent_nlu/dataset_intent_vi.csv",
-  "dataset_sha256": "ab2498aed51cf737",
+  "dataset_sha256": "907ed8cca3b4b8e9",
   "split_strategy": "group_shuffle_by_template_group_id",
   "external_uit_vsfc_rows": 0,
-  "dataset_total": 3063,
-  "train_size": 2135,
-  "val_size": 392,
-  "test_size": 536,
-  "hard_unseen_size": 45,
-  "vocab_size": 1207,
+  "dataset_total": 6045,
+  "train_size": 4226,
+  "val_size": 874,
+  "test_size": 945,
+  "hard_unseen_size": 98,
+  "vocab_size": 1260,
   "export_precision": "FLOAT32",
-  "model_size_kb": 298.14,
-  "keras_vs_tflite_max_abs_diff": 3.9e-07,
-  "avg_latency_ms": 0.0164,
-  "p95_latency_ms": 0.0183,
+  "model_size_kb": 330.62,
+  "keras_vs_tflite_max_abs_diff": 3e-07,
+  "avg_latency_ms": 0.0227,
+  "p95_latency_ms": 0.0306,
   "baselines": {
     "rule_based": {
-      "accuracy": 0.5037,
-      "macro_f1": 0.5275
+      "accuracy": 0.5196,
+      "macro_f1": 0.5527
     },
     "tfidf_logreg": {
-      "accuracy": 0.819,
-      "macro_f1": 0.8307
+      "accuracy": 0.7958,
+      "macro_f1": 0.7784
     }
   },
   "tflite_conv1d": {
-    "accuracy": 0.8153,
-    "macro_f1": 0.8229
+    "accuracy": 0.8656,
+    "macro_f1": 0.861
   },
   "hard_unseen_eval": {
     "rule_based": {
-      "accuracy": 0.5333,
-      "macro_f1": 0.5631
+      "accuracy": 0.5408,
+      "macro_f1": 0.5741
     },
     "tfidf_logreg": {
-      "accuracy": 0.9333,
-      "macro_f1": 0.9327
+      "accuracy": 0.9286,
+      "macro_f1": 0.9296
     },
     "tflite_conv1d": {
-      "accuracy": 0.9333,
-      "macro_f1": 0.9349
+      "accuracy": 0.9388,
+      "macro_f1": 0.9404
     }
   }
 }

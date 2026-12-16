@@ -41,7 +41,8 @@ public final class ConversationalQueryDetector {
     );
 
     private static final String[] SPEND_DECISION_HINTS = {
-            "tieu", "xai", "chi", "mua", "an", "uong", "chot", "nha", "ne", "dc", "duoc", "khong", "ko", "hok", "them"
+            "tieu", "xai", "chi", "mua", "an", "uong", "dat", "ship", "order", "gia", "sao",
+            "chot", "nha", "ne", "dc", "duoc", "khong", "ko", "hok", "them"
     };
 
     private static final Pattern FOOD_LEISURE_PATTERN = Pattern.compile(
@@ -190,7 +191,7 @@ public final class ConversationalQueryDetector {
 
     private static boolean isShortAmountSpendProposal(String norm) {
         int wordCount = norm.split(" ").length;
-        if (wordCount > 7 || !MONEY_AMOUNT_PATTERN.matcher(norm).matches()) {
+        if (wordCount > 12 || !MONEY_AMOUNT_PATTERN.matcher(norm).matches()) {
             return false;
         }
         for (String hint : SPEND_DECISION_HINTS) {
