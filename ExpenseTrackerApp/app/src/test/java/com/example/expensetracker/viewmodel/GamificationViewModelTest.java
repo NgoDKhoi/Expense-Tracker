@@ -12,6 +12,8 @@ import com.example.expensetracker.core.domain.model.AnomalyReport;
 import com.example.expensetracker.core.domain.model.CategoryModel;
 import com.example.expensetracker.core.domain.model.ChatTurn;
 import com.example.expensetracker.core.domain.model.FinancialIntent;
+import com.example.expensetracker.core.domain.model.FriendshipModel;
+import com.example.expensetracker.core.domain.model.FriendshipStatus;
 import com.example.expensetracker.core.domain.model.IntentPrediction;
 import com.example.expensetracker.core.domain.model.LeaderboardProfileModel;
 import com.example.expensetracker.core.domain.model.PiggyTone;
@@ -20,6 +22,7 @@ import com.example.expensetracker.core.domain.model.UserModel;
 import com.example.expensetracker.core.domain.model.WalletModel;
 import com.example.expensetracker.core.domain.repository.IAnomalyDetector;
 import com.example.expensetracker.core.domain.repository.IAuthRepository;
+import com.example.expensetracker.core.domain.repository.IFriendshipRepository;
 import com.example.expensetracker.core.domain.repository.IIntentClassifier;
 import com.example.expensetracker.core.domain.repository.ILeaderboardRepository;
 import com.example.expensetracker.core.domain.usecase.AnalyzeFinancialQueryUseCase;
@@ -28,13 +31,19 @@ import com.example.expensetracker.core.domain.usecase.ForecastMonthlySpendingUse
 import com.example.expensetracker.core.domain.usecase.GetAllTransactionsUseCase;
 import com.example.expensetracker.core.domain.usecase.GetAllWalletsUseCase;
 import com.example.expensetracker.core.domain.usecase.GetCategoriesUseCase;
+import com.example.expensetracker.core.domain.usecase.GetFriendsUseCase;
 import com.example.expensetracker.core.domain.usecase.PiggyPersonaFormatter;
+import com.example.expensetracker.core.domain.usecase.RemoveFriendUseCase;
+import com.example.expensetracker.core.domain.usecase.RespondFriendRequestUseCase;
+import com.example.expensetracker.core.domain.usecase.SearchFriendUseCase;
 import com.example.expensetracker.core.domain.usecase.SendAiChatPromptUseCase;
+import com.example.expensetracker.core.domain.usecase.SendFriendRequestUseCase;
 import com.example.expensetracker.util.ChatHistoryStore;
 import com.example.expensetracker.util.CurrencyFormatter;
 import com.example.expensetracker.viewmodel.GamificationViewModel.AiEngineMode;
 import com.example.expensetracker.viewmodel.GamificationViewModel.ChatMessage;
 import com.example.expensetracker.viewmodel.GamificationViewModel.EvolutionStage;
+import com.example.expensetracker.viewmodel.GamificationViewModel.FriendActionEvent;
 import com.example.expensetracker.viewmodel.GamificationViewModel.InsightsUiState;
 import com.example.expensetracker.viewmodel.GamificationViewModel.LeaderboardEntry;
 import com.example.expensetracker.viewmodel.GamificationViewModel.Mood;
@@ -48,6 +57,7 @@ import org.junit.Test;
 
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -84,6 +94,7 @@ public class GamificationViewModelTest {
     private SharedPreferences.Editor editor;
     private SendAiChatPromptUseCase sendAiChatPromptUseCase;
     private ILeaderboardRepository leaderboardRepository;
+    private IFriendshipRepository friendshipRepository;
     private IIntentClassifier intentClassifier;
     private IAnomalyDetector anomalyDetector;
     private MutableLiveData<List<TransactionModel>> transactionsLiveData;
@@ -98,6 +109,8 @@ public class GamificationViewModelTest {
         editor = mock(SharedPreferences.Editor.class);
         sendAiChatPromptUseCase = mock(SendAiChatPromptUseCase.class);
         leaderboardRepository = mock(ILeaderboardRepository.class);
+        friendshipRepository = mock(IFriendshipRepository.class);
+        when(friendshipRepository.getMyFriendships()).thenReturn(Result.success(Collections.emptyList()));
 
         transactionsLiveData = new MutableLiveData<>();
         when(getAllTransactionsUseCase.execute()).thenReturn(transactionsLiveData);
@@ -210,45 +223,101 @@ public class GamificationViewModelTest {
     }
 
     @Test
-    public void addFriendByUsername_addsExistingAndNewHandleToFriendsLeaderboard() {
-        assertTrue(viewModel.addFriendByUsername("@thanhtruc"));
-        assertTrue(viewModel.addFriendByUsername("newfriend"));
+    public void guestMode_hasEmptyLeaderboardWithoutMockUsers_butKeepsLocalPiggyStats() {
+        transactionsLiveData.setValue(Collections.singletonList(expense(daysAgo(0), 30_000.0, "Food")));
+        viewModel.refreshUserIdentity();
+        viewModel.syncLeaderboardWithCloud();
 
-        viewModel.setRankingScope(RankingScope.FRIENDS);
-        List<LeaderboardEntry> friends = viewModel.getLeaderboardEntries().getValue();
-        assertNotNull(friends);
+        assertEquals(Boolean.FALSE, viewModel.getIsSignedIn().getValue());
+        List<LeaderboardEntry> guestEntries = viewModel.getLeaderboardEntries().getValue();
+        assertNotNull(guestEntries);
+        assertTrue(guestEntries.isEmpty());
 
-        boolean hasThanhTruc = false;
-        boolean hasNewFriend = false;
-        for (LeaderboardEntry entry : friends) {
-            if ("@thanhtruc".equals(entry.username)) hasThanhTruc = true;
-            if ("@newfriend".equals(entry.username)) hasNewFriend = true;
-        }
-        assertTrue(hasThanhTruc);
-        assertTrue(hasNewFriend);
+        PiggyUiState piggy = viewModel.getPiggyState().getValue();
+        assertNotNull(piggy);
+        assertEquals(1, piggy.streakDays);
+        assertEquals(1, piggy.totalSafeDays);
     }
 
     @Test
-    public void syncLeaderboardWithCloud_upsertsAndMergesRemoteProfiles() {
-        when(authRepository.getCurrentUser()).thenReturn(new UserModel("u1", "khoi@example.com", "Khôi", "khoing"));
+    public void syncLeaderboardWithCloud_splitsGlobalAcceptedFriendsIncomingAndOutgoing() {
+        UserModel signedIn = new UserModel("u1", "khoi@example.com", "Khôi", "khoing");
+        when(authRepository.getCurrentUser()).thenReturn(signedIn);
         viewModel.refreshUserIdentity();
+        transactionsLiveData.setValue(Collections.singletonList(expense(daysAgo(0), 20_000.0, "Food")));
 
-        List<LeaderboardProfileModel> remoteProfiles = Arrays.asList(
-                new LeaderboardProfileModel("u2", "Lan Anh", "@lananh", 42, 60, "ADULT")
-        );
-        when(leaderboardRepository.fetchTopProfiles(anyInt())).thenReturn(Result.success(remoteProfiles));
+        when(leaderboardRepository.fetchTopProfiles(anyInt())).thenReturn(Result.success(Arrays.asList(
+                new LeaderboardProfileModel("u2", "Lan Anh", "@lananh", 42, 60, "ADULT"),
+                new LeaderboardProfileModel("u3", "Quang", "@quang", 15, 80, "STUDENT")
+        )));
+        when(friendshipRepository.getMyFriendships()).thenReturn(Result.success(Arrays.asList(
+                new FriendshipModel("f1", "u2", "Lan Anh", "@lananh", 42, 60, "ADULT", FriendshipStatus.ACCEPTED, "t1"),
+                new FriendshipModel("f2", "u3", "Quang", "@quang", 15, 80, "STUDENT", FriendshipStatus.PENDING_INCOMING, "t2"),
+                new FriendshipModel("f3", "u4", "Vy", "@vy_ng", 5, 9, "BABY", FriendshipStatus.PENDING_OUTGOING, "t3")
+        )));
 
         viewModel.syncLeaderboardWithCloud();
 
-        List<LeaderboardEntry> entries = viewModel.getLeaderboardEntries().getValue();
-        assertNotNull(entries);
-        boolean foundLanAnh = false;
-        for (LeaderboardEntry e : entries) {
-            if ("@lananh".equals(e.username) && e.streakDays == 42) {
-                foundLanAnh = true;
-            }
+        assertEquals(1, viewModel.getIncomingRequests().getValue().size());
+        assertEquals("f2", viewModel.getIncomingRequests().getValue().get(0).getFriendshipId());
+        assertEquals(1, viewModel.getOutgoingRequests().getValue().size());
+        assertEquals("f3", viewModel.getOutgoingRequests().getValue().get(0).getFriendshipId());
+
+        // Global sorted by Streak desc -> Lan Anh (42), Quang (15), Khoi (1)
+        List<LeaderboardEntry> global = viewModel.getLeaderboardEntries().getValue();
+        assertNotNull(global);
+        assertEquals(3, global.size());
+        assertEquals("u2", global.get(0).userId);
+        assertEquals(FriendshipStatus.ACCEPTED, global.get(0).friendshipStatus);
+
+        // Sort by Total Safe Days -> Quang (80) rises to #1
+        viewModel.setRankingMetric(RankingMetric.TOTAL_SAFE_DAYS);
+        List<LeaderboardEntry> bySafeDays = viewModel.getLeaderboardEntries().getValue();
+        assertEquals("u3", bySafeDays.get(0).userId);
+
+        // Friends scope -> only ACCEPTED friend + current user
+        viewModel.setRankingScope(RankingScope.FRIENDS);
+        List<LeaderboardEntry> friends = viewModel.getLeaderboardEntries().getValue();
+        assertNotNull(friends);
+        assertEquals(2, friends.size());
+        for (LeaderboardEntry e : friends) {
+            assertTrue(e.isCurrentUser || e.isFriend);
         }
-        assertTrue(foundLanAnh);
+
+        // Signing out wipes remote leaderboard immediately
+        when(authRepository.getCurrentUser()).thenReturn(null);
+        viewModel.refreshUserIdentity();
+        assertEquals(Boolean.FALSE, viewModel.getIsSignedIn().getValue());
+        assertTrue(viewModel.getLeaderboardEntries().getValue().isEmpty());
+        assertTrue(viewModel.getIncomingRequests().getValue().isEmpty());
+    }
+
+    @Test
+    public void friendActions_callUseCasesAndEmitEvents() {
+        UserModel signedIn = new UserModel("u1", "khoi@example.com", "Khôi", "khoing");
+        when(authRepository.getCurrentUser()).thenReturn(signedIn);
+        viewModel.refreshUserIdentity();
+
+        LeaderboardProfileModel target = new LeaderboardProfileModel("u2", "Lan Anh", "@lananh", 42, 60, "ADULT");
+        when(friendshipRepository.searchUserByUsername("lananh")).thenReturn(Result.success(target));
+        when(friendshipRepository.sendFriendRequest("u2")).thenReturn(Result.success(
+                new FriendshipModel("f1", "u2", "Lan Anh", "@lananh", 42, 60, "ADULT", FriendshipStatus.PENDING_OUTGOING, "now")
+        ));
+        when(friendshipRepository.acceptFriendRequest("f2")).thenReturn(Result.success(null));
+        when(friendshipRepository.removeOrDeclineFriendship("f1")).thenReturn(Result.success(null));
+        when(leaderboardRepository.fetchTopProfiles(anyInt())).thenReturn(Result.success(Collections.emptyList()));
+
+        viewModel.searchFriendByUsername("@lananh");
+        assertTrue(viewModel.getFriendSearchResult().getValue().isSuccess());
+
+        viewModel.sendFriendRequest("u2", "Lan Anh");
+        assertEquals(FriendActionEvent.Type.REQUEST_SENT, viewModel.getFriendActionEvent().getValue().type);
+
+        viewModel.respondFriendRequest("f2", true, "Quang");
+        assertEquals(FriendActionEvent.Type.REQUEST_ACCEPTED, viewModel.getFriendActionEvent().getValue().type);
+
+        viewModel.cancelOrRemoveFriend("f1", false, "Lan Anh");
+        assertEquals(FriendActionEvent.Type.UNFRIENDED, viewModel.getFriendActionEvent().getValue().type);
     }
 
     @Test
@@ -280,14 +349,13 @@ public class GamificationViewModelTest {
     }
 
     @Test
-    public void refreshUserIdentity_updatesLeaderboardEntryForGuestAndSignedInUser() {
-        LeaderboardEntry guestEntry = findCurrentUserEntry(viewModel.getLeaderboardEntries().getValue());
-        assertNotNull(guestEntry);
-        assertEquals(GamificationViewModel.GUEST_DISPLAY_NAME, guestEntry.displayName);
-        assertEquals(GamificationViewModel.GUEST_HANDLE, guestEntry.username);
+    public void refreshUserIdentity_updatesLeaderboardEntryForSignedInUserAndClearsGuest() {
+        assertTrue(viewModel.getLeaderboardEntries().getValue().isEmpty());
 
         when(authRepository.getCurrentUser()).thenReturn(new UserModel("u1", "khoi@example.com", "Khôi Nguyễn", "khoing"));
+        when(leaderboardRepository.fetchTopProfiles(anyInt())).thenReturn(Result.success(Collections.emptyList()));
         viewModel.refreshUserIdentity();
+        viewModel.syncLeaderboardWithCloud();
 
         LeaderboardEntry signedInEntry = findCurrentUserEntry(viewModel.getLeaderboardEntries().getValue());
         assertNotNull(signedInEntry);
@@ -296,40 +364,30 @@ public class GamificationViewModelTest {
     }
 
     @Test
-    public void setRankingMetricAndScope_sortsAndFiltersCorrectly() {
+    public void setRankingMetricAndScope_showsFriendsEmptyWhenNoAcceptedFriends() {
+        when(authRepository.getCurrentUser()).thenReturn(new UserModel("u1", "khoi@example.com", "Khôi", "khoing"));
+        viewModel.refreshUserIdentity();
+        when(leaderboardRepository.fetchTopProfiles(anyInt())).thenReturn(Result.success(Arrays.asList(
+                new LeaderboardProfileModel("u2", "Minh Anh", "@minhanh", 56, 78, "ROYAL"),
+                new LeaderboardProfileModel("u3", "Bảo", "@quocbao", 19, 85, "STUDENT")
+        )));
+        viewModel.syncLeaderboardWithCloud();
+
         viewModel.setRankingMetric(RankingMetric.STREAK);
         List<LeaderboardEntry> streakList = viewModel.getLeaderboardEntries().getValue();
         assertNotNull(streakList);
-        assertTrue(streakList.size() > 1);
-        for (int i = 0; i < streakList.size(); i++) {
-            assertEquals(i + 1, streakList.get(i).rank);
-            if (i > 0) {
-                assertTrue(streakList.get(i - 1).streakDays >= streakList.get(i).streakDays);
-            }
-        }
+        assertEquals(3, streakList.size());
+        assertEquals("u2", streakList.get(0).userId);
 
         viewModel.setRankingMetric(RankingMetric.TOTAL_SAFE_DAYS);
         List<LeaderboardEntry> totalDaysList = viewModel.getLeaderboardEntries().getValue();
         assertNotNull(totalDaysList);
-        assertEquals(streakList.size(), totalDaysList.size());
-        for (int i = 0; i < totalDaysList.size(); i++) {
-            assertEquals(i + 1, totalDaysList.get(i).rank);
-            if (i > 0) {
-                assertTrue(totalDaysList.get(i - 1).totalSafeDays >= totalDaysList.get(i).totalSafeDays);
-            }
-        }
-
-        viewModel.setRankingScope(RankingScope.GLOBAL);
-        List<LeaderboardEntry> globalList = viewModel.getLeaderboardEntries().getValue();
-        assertNotNull(globalList);
+        assertEquals("u3", totalDaysList.get(0).userId);
 
         viewModel.setRankingScope(RankingScope.FRIENDS);
         List<LeaderboardEntry> friendsList = viewModel.getLeaderboardEntries().getValue();
         assertNotNull(friendsList);
-        assertTrue(friendsList.size() < globalList.size());
-        for (LeaderboardEntry entry : friendsList) {
-            assertTrue(entry.isFriend || entry.isCurrentUser);
-        }
+        assertTrue(friendsList.isEmpty());
     }
 
     @Test
@@ -640,6 +698,11 @@ public class GamificationViewModelTest {
                 forecastUseCase,
                 formatter,
                 null,
+                new SearchFriendUseCase(friendshipRepository, authRepository),
+                new GetFriendsUseCase(friendshipRepository),
+                new SendFriendRequestUseCase(friendshipRepository, authRepository),
+                new RespondFriendRequestUseCase(friendshipRepository),
+                new RemoveFriendUseCase(friendshipRepository),
                 Runnable::run,
                 () -> fixedNowMillis
         );

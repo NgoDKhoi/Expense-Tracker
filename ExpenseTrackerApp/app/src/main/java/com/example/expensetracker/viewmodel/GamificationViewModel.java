@@ -13,6 +13,8 @@ import com.example.expensetracker.core.domain.model.AiQueryResponse.Source;
 import com.example.expensetracker.core.domain.model.AnomalyReport;
 import com.example.expensetracker.core.domain.model.CategoryModel;
 import com.example.expensetracker.core.domain.model.ChatTurn;
+import com.example.expensetracker.core.domain.model.FriendshipModel;
+import com.example.expensetracker.core.domain.model.FriendshipStatus;
 import com.example.expensetracker.core.domain.model.LeaderboardProfileModel;
 import com.example.expensetracker.core.domain.model.PiggyTone;
 import com.example.expensetracker.core.domain.model.SpendingForecast;
@@ -27,7 +29,12 @@ import com.example.expensetracker.core.domain.usecase.ForecastMonthlySpendingUse
 import com.example.expensetracker.core.domain.usecase.GetAllTransactionsUseCase;
 import com.example.expensetracker.core.domain.usecase.GetAllWalletsUseCase;
 import com.example.expensetracker.core.domain.usecase.GetCategoriesUseCase;
+import com.example.expensetracker.core.domain.usecase.GetFriendsUseCase;
 import com.example.expensetracker.core.domain.usecase.PiggyPersonaFormatter;
+import com.example.expensetracker.core.domain.usecase.RemoveFriendUseCase;
+import com.example.expensetracker.core.domain.usecase.RespondFriendRequestUseCase;
+import com.example.expensetracker.core.domain.usecase.SearchFriendUseCase;
+import com.example.expensetracker.core.domain.usecase.SendFriendRequestUseCase;
 import com.example.expensetracker.util.ChatHistoryStore;
 import com.example.expensetracker.util.CurrencyFormatter;
 
@@ -85,7 +92,6 @@ public class GamificationViewModel extends ViewModel {
     public static final double HAPPY_RATIO = 0.80;
     public static final String KEY_DAILY_BUDGET_LIMIT = "gamification_daily_limit";
     public static final String KEY_ACTIVE_CHECKIN_DAYS = "gamification_active_days";
-    public static final String KEY_FRIEND_HANDLES = "gamification_friend_handles";
     public static final String KEY_AI_ENGINE_MODE = "gamification_ai_engine_mode";
     public static final String KEY_PIGGY_TONE = "gamification_piggy_tone";
     public static final String GUEST_DISPLAY_NAME = "Bạn (Khách)";
@@ -125,6 +131,7 @@ public class GamificationViewModel extends ViewModel {
 
     public static final class LeaderboardEntry {
         public final int rank;
+        public final String userId;
         public final String displayName;
         public final String username;
         public final int streakDays;
@@ -132,23 +139,59 @@ public class GamificationViewModel extends ViewModel {
         public final EvolutionStage stage;
         public final boolean isCurrentUser;
         public final boolean isFriend;
+        public final String friendshipId;
+        public final FriendshipStatus friendshipStatus;
 
         public LeaderboardEntry(int rank,
+                                String userId,
                                 String displayName,
                                 String username,
                                 int streakDays,
                                 int totalSafeDays,
                                 EvolutionStage stage,
                                 boolean isCurrentUser,
-                                boolean isFriend) {
+                                String friendshipId,
+                                FriendshipStatus friendshipStatus) {
             this.rank = rank;
+            this.userId = userId;
             this.displayName = displayName;
             this.username = username;
             this.streakDays = streakDays;
             this.totalSafeDays = totalSafeDays;
             this.stage = stage;
             this.isCurrentUser = isCurrentUser;
-            this.isFriend = isFriend;
+            this.friendshipId = friendshipId;
+            this.friendshipStatus = friendshipStatus;
+            this.isFriend = friendshipStatus == FriendshipStatus.ACCEPTED;
+        }
+    }
+
+    public static final class FriendActionEvent {
+        public enum Type {
+            REQUEST_SENT,
+            REQUEST_ACCEPTED,
+            REQUEST_DECLINED,
+            REQUEST_CANCELLED,
+            UNFRIENDED,
+            ERROR
+        }
+
+        public final Type type;
+        public final String targetLabel;
+        public final String errorCode;
+
+        private FriendActionEvent(Type type, String targetLabel, String errorCode) {
+            this.type = type;
+            this.targetLabel = targetLabel;
+            this.errorCode = errorCode;
+        }
+
+        public static FriendActionEvent success(Type type, String targetLabel) {
+            return new FriendActionEvent(type, targetLabel, null);
+        }
+
+        public static FriendActionEvent error(String errorCode) {
+            return new FriendActionEvent(Type.ERROR, null, errorCode);
         }
     }
 
@@ -206,6 +249,11 @@ public class GamificationViewModel extends ViewModel {
     private final ForecastMonthlySpendingUseCase forecastMonthlySpendingUseCase;
     private final PiggyPersonaFormatter personaFormatter;
     private final ChatHistoryStore chatHistoryStore;
+    private final SearchFriendUseCase searchFriendUseCase;
+    private final GetFriendsUseCase getFriendsUseCase;
+    private final SendFriendRequestUseCase sendFriendRequestUseCase;
+    private final RespondFriendRequestUseCase respondFriendRequestUseCase;
+    private final RemoveFriendUseCase removeFriendUseCase;
     private final Executor executor;
     private final LongSupplier clock;
     private final LiveData<List<TransactionModel>> transactionsSource;
@@ -217,18 +265,26 @@ public class GamificationViewModel extends ViewModel {
     private final SharedPreferences.OnSharedPreferenceChangeListener currencyPrefListener = this::onCurrencyPreferenceChanged;
 
     private final MutableLiveData<PiggyUiState> piggyState = new MutableLiveData<>();
-    private final MutableLiveData<List<LeaderboardEntry>> leaderboardEntries = new MutableLiveData<>();
+    private final MutableLiveData<List<LeaderboardEntry>> leaderboardEntries = new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<RankingMetric> currentMetric = new MutableLiveData<>(RankingMetric.STREAK);
     private final MutableLiveData<RankingScope> currentScope = new MutableLiveData<>(RankingScope.GLOBAL);
+    private final MutableLiveData<Boolean> isSignedInLiveData = new MutableLiveData<>(false);
+    private final MutableLiveData<Boolean> isLeaderboardLoading = new MutableLiveData<>(false);
+    private final MutableLiveData<String> leaderboardError = new MutableLiveData<>(null);
+    private final MutableLiveData<List<FriendshipModel>> incomingRequests = new MutableLiveData<>(Collections.emptyList());
+    private final MutableLiveData<List<FriendshipModel>> outgoingRequests = new MutableLiveData<>(Collections.emptyList());
+    private final MutableLiveData<Integer> acceptedFriendCount = new MutableLiveData<>(0);
+    private final MutableLiveData<Result<LeaderboardProfileModel>> friendSearchResult = new MutableLiveData<>(null);
+    private final MutableLiveData<FriendActionEvent> friendActionEvent = new MutableLiveData<>(null);
     private final MutableLiveData<List<ChatMessage>> chatMessages = new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<Boolean> isAiTyping = new MutableLiveData<>(false);
     private final MutableLiveData<PiggyTone> piggyToneLiveData = new MutableLiveData<>(PiggyTone.GENZ_PLAYFUL);
     private final MutableLiveData<AiEngineMode> aiEngineModeLiveData = new MutableLiveData<>(AiEngineMode.HYBRID);
     private final MutableLiveData<InsightsUiState> insightsState = new MutableLiveData<>();
 
-    private final List<LeaderboardEntry> mockPool = new ArrayList<>();
+    private final List<LeaderboardProfileModel> remoteGlobalProfiles = new ArrayList<>();
+    private final List<FriendshipModel> allFriendships = new ArrayList<>();
     private final Set<Long> activeCheckInDays = new HashSet<>();
-    private final Set<String> friendHandles = new HashSet<>();
     private final List<ChatMessage> messageHistory = new ArrayList<>();
     private final Object chatLock = new Object();
     private final Object poolLock = new Object();
@@ -242,6 +298,7 @@ public class GamificationViewModel extends ViewModel {
     private double dailySpent = 0.0;
     private int streakDays = 0;
     private int totalSafeDays = 0;
+    private String currentUserId = null;
     private String currentUserDisplayName = GUEST_DISPLAY_NAME;
     private String currentUserHandle = GUEST_HANDLE;
     private int speechIndex = 0;
@@ -262,11 +319,18 @@ public class GamificationViewModel extends ViewModel {
                                  ForecastMonthlySpendingUseCase forecastMonthlySpendingUseCase,
                                  PiggyPersonaFormatter personaFormatter,
                                  ChatHistoryStore chatHistoryStore,
+                                 SearchFriendUseCase searchFriendUseCase,
+                                 GetFriendsUseCase getFriendsUseCase,
+                                 SendFriendRequestUseCase sendFriendRequestUseCase,
+                                 RespondFriendRequestUseCase respondFriendRequestUseCase,
+                                 RemoveFriendUseCase removeFriendUseCase,
                                  ExecutorService executorService) {
         this(getAllTransactionsUseCase, authRepository, prefs,
                 leaderboardRepository, getAllWalletsUseCase, getCategoriesUseCase,
                 analyzeFinancialQueryUseCase, detectSpendingAnomaliesUseCase,
                 forecastMonthlySpendingUseCase, personaFormatter, chatHistoryStore,
+                searchFriendUseCase, getFriendsUseCase, sendFriendRequestUseCase,
+                respondFriendRequestUseCase, removeFriendUseCase,
                 executorService, System::currentTimeMillis);
     }
 
@@ -283,6 +347,32 @@ public class GamificationViewModel extends ViewModel {
                           ChatHistoryStore chatHistoryStore,
                           Executor executor,
                           LongSupplier clock) {
+        this(getAllTransactionsUseCase, authRepository, prefs,
+                leaderboardRepository, getAllWalletsUseCase, getCategoriesUseCase,
+                analyzeFinancialQueryUseCase, detectSpendingAnomaliesUseCase,
+                forecastMonthlySpendingUseCase, personaFormatter, chatHistoryStore,
+                null, null, null, null, null,
+                executor, clock);
+    }
+
+    GamificationViewModel(GetAllTransactionsUseCase getAllTransactionsUseCase,
+                          IAuthRepository authRepository,
+                          SharedPreferences prefs,
+                          ILeaderboardRepository leaderboardRepository,
+                          GetAllWalletsUseCase getAllWalletsUseCase,
+                          GetCategoriesUseCase getCategoriesUseCase,
+                          AnalyzeFinancialQueryUseCase analyzeFinancialQueryUseCase,
+                          DetectSpendingAnomaliesUseCase detectSpendingAnomaliesUseCase,
+                          ForecastMonthlySpendingUseCase forecastMonthlySpendingUseCase,
+                          PiggyPersonaFormatter personaFormatter,
+                          ChatHistoryStore chatHistoryStore,
+                          SearchFriendUseCase searchFriendUseCase,
+                          GetFriendsUseCase getFriendsUseCase,
+                          SendFriendRequestUseCase sendFriendRequestUseCase,
+                          RespondFriendRequestUseCase respondFriendRequestUseCase,
+                          RemoveFriendUseCase removeFriendUseCase,
+                          Executor executor,
+                          LongSupplier clock) {
         this.getAllTransactionsUseCase = getAllTransactionsUseCase;
         this.authRepository = authRepository;
         this.prefs = prefs;
@@ -294,6 +384,11 @@ public class GamificationViewModel extends ViewModel {
         this.forecastMonthlySpendingUseCase = forecastMonthlySpendingUseCase;
         this.personaFormatter = personaFormatter != null ? personaFormatter : new PiggyPersonaFormatter();
         this.chatHistoryStore = chatHistoryStore;
+        this.searchFriendUseCase = searchFriendUseCase;
+        this.getFriendsUseCase = getFriendsUseCase;
+        this.sendFriendRequestUseCase = sendFriendRequestUseCase;
+        this.respondFriendRequestUseCase = respondFriendRequestUseCase;
+        this.removeFriendUseCase = removeFriendUseCase;
         this.executor = executor != null ? executor : Runnable::run;
         this.clock = clock != null ? clock : System::currentTimeMillis;
 
@@ -314,10 +409,8 @@ public class GamificationViewModel extends ViewModel {
 
         loadActiveCheckInDays();
         addActiveCheckInDay(this.clock.getAsLong());
-        loadFriendHandles();
 
         refreshUserIdentityInternal();
-        initMockLeaderboard();
         publishPiggyState();
         publishLeaderboard();
         restoreOrSeedChatHistory();
@@ -396,6 +489,60 @@ public class GamificationViewModel extends ViewModel {
 
     public LiveData<RankingScope> getCurrentScope() {
         return currentScope;
+    }
+
+    public LiveData<Boolean> getIsSignedIn() {
+        return isSignedInLiveData;
+    }
+
+    public LiveData<Boolean> getIsLeaderboardLoading() {
+        return isLeaderboardLoading;
+    }
+
+    public LiveData<String> getLeaderboardError() {
+        return leaderboardError;
+    }
+
+    public LiveData<List<FriendshipModel>> getIncomingRequests() {
+        return incomingRequests;
+    }
+
+    public LiveData<List<FriendshipModel>> getOutgoingRequests() {
+        return outgoingRequests;
+    }
+
+    public LiveData<Integer> getAcceptedFriendCount() {
+        return acceptedFriendCount;
+    }
+
+    public LiveData<Result<LeaderboardProfileModel>> getFriendSearchResult() {
+        return friendSearchResult;
+    }
+
+    public LiveData<FriendActionEvent> getFriendActionEvent() {
+        return friendActionEvent;
+    }
+
+    public void clearFriendActionEvent() {
+        friendActionEvent.setValue(null);
+    }
+
+    public void clearFriendSearchResult() {
+        friendSearchResult.setValue(null);
+    }
+
+    public FriendshipModel findFriendshipByUserId(String userId) {
+        if (userId == null) {
+            return null;
+        }
+        synchronized (poolLock) {
+            for (FriendshipModel f : allFriendships) {
+                if (f != null && userId.equals(f.getOtherUserId())) {
+                    return f;
+                }
+            }
+        }
+        return null;
     }
 
     public LiveData<List<ChatMessage>> getChatMessages() {
@@ -477,7 +624,14 @@ public class GamificationViewModel extends ViewModel {
 
     public void refreshUserIdentity() {
         refreshUserIdentityInternal();
-        updateCurrentUserInMockPool();
+        if (currentUserId == null) {
+            synchronized (poolLock) {
+                remoteGlobalProfiles.clear();
+                allFriendships.clear();
+            }
+            leaderboardError.postValue(null);
+            isLeaderboardLoading.postValue(false);
+        }
         publishLeaderboard();
     }
 
@@ -522,79 +676,138 @@ public class GamificationViewModel extends ViewModel {
         recalculateFromTransactions();
     }
 
-    public boolean addFriendByUsername(String rawHandle) {
-        if (rawHandle == null) {
-            return false;
-        }
-        String clean = rawHandle.trim();
-        if (clean.length() < 2) {
-            return false;
-        }
-        String normalized = clean.startsWith("@")
-                ? clean.toLowerCase(Locale.ROOT)
-                : "@" + clean.toLowerCase(Locale.ROOT);
-        if (normalized.length() < 3) {
-            return false;
-        }
-
-        synchronized (poolLock) {
-            friendHandles.add(normalized);
-            saveFriendHandles();
-
-            boolean found = false;
-            for (int i = 0; i < mockPool.size(); i++) {
-                LeaderboardEntry e = mockPool.get(i);
-                if (e.username != null && e.username.equalsIgnoreCase(normalized)) {
-                    mockPool.set(i, new LeaderboardEntry(
-                            0,
-                            e.displayName,
-                            e.username,
-                            e.streakDays,
-                            e.totalSafeDays,
-                            e.stage,
-                            e.isCurrentUser,
-                            true
-                    ));
-                    found = true;
-                    break;
-                }
-            }
-            if (!found) {
-                mockPool.add(new LeaderboardEntry(
-                        0,
-                        normalized.substring(1),
-                        normalized,
-                        1,
-                        1,
-                        EvolutionStage.BABY,
-                        false,
-                        true
-                ));
-            }
-        }
-        publishLeaderboard();
-        return true;
-    }
-
     public void syncLeaderboardWithCloud() {
         UserModel signedUser = authRepository != null ? authRepository.getCurrentUser() : null;
-        if (leaderboardRepository == null || signedUser == null) {
+        if (signedUser == null || signedUser.getId() == null || signedUser.getId().trim().isEmpty()) {
+            synchronized (poolLock) {
+                remoteGlobalProfiles.clear();
+                allFriendships.clear();
+            }
+            leaderboardError.postValue(null);
+            isLeaderboardLoading.postValue(false);
+            publishLeaderboard();
             return;
         }
-        LeaderboardProfileModel myProfile = new LeaderboardProfileModel(
-                signedUser.getId(),
+        if (leaderboardRepository == null && getFriendsUseCase == null) {
+            return;
+        }
+        final String userId = signedUser.getId();
+        final LeaderboardProfileModel myProfile = new LeaderboardProfileModel(
+                userId,
                 currentUserDisplayName,
                 currentUserHandle,
                 streakDays,
                 totalSafeDays,
                 computeStage(streakDays).name()
         );
+        isLeaderboardLoading.postValue(true);
+        leaderboardError.postValue(null);
+
         executor.execute(() -> {
-            leaderboardRepository.upsertMyProfile(myProfile);
-            Result<List<LeaderboardProfileModel>> remote = leaderboardRepository.fetchTopProfiles(50);
-            if (remote != null && remote.isSuccess() && remote.getData() != null && !remote.getData().isEmpty()) {
-                mergeRemoteLeaderboardProfiles(remote.getData(), signedUser);
-                publishLeaderboard();
+            if (leaderboardRepository != null) {
+                leaderboardRepository.upsertMyProfile(myProfile);
+            }
+            Result<List<LeaderboardProfileModel>> remote = leaderboardRepository != null
+                    ? leaderboardRepository.fetchTopProfiles(50)
+                    : Result.success(Collections.emptyList());
+            Result<List<FriendshipModel>> friendsRes = getFriendsUseCase != null
+                    ? getFriendsUseCase.execute()
+                    : Result.success(Collections.emptyList());
+
+            boolean remoteOk = remote != null && remote.isSuccess();
+            boolean friendsOk = friendsRes != null && friendsRes.isSuccess();
+
+            synchronized (poolLock) {
+                if (remoteOk) {
+                    remoteGlobalProfiles.clear();
+                    if (remote.getData() != null) {
+                        remoteGlobalProfiles.addAll(remote.getData());
+                    }
+                }
+                if (friendsOk) {
+                    allFriendships.clear();
+                    if (friendsRes.getData() != null) {
+                        allFriendships.addAll(friendsRes.getData());
+                    }
+                }
+            }
+
+            if (!remoteOk || !friendsOk) {
+                String msg = !remoteOk && remote != null && remote.getMessage() != null
+                        ? remote.getMessage()
+                        : (friendsRes != null && friendsRes.getMessage() != null ? friendsRes.getMessage() : "NETWORK_ERROR");
+                leaderboardError.postValue(msg);
+            } else {
+                leaderboardError.postValue(null);
+            }
+
+            publishLeaderboard();
+            isLeaderboardLoading.postValue(false);
+        });
+    }
+
+    public void searchFriendByUsername(String rawHandle) {
+        if (searchFriendUseCase == null) {
+            friendSearchResult.postValue(Result.error("NETWORK_ERROR", null));
+            return;
+        }
+        friendSearchResult.postValue(Result.loading());
+        executor.execute(() -> {
+            Result<LeaderboardProfileModel> result = searchFriendUseCase.execute(rawHandle);
+            friendSearchResult.postValue(result != null ? result : Result.error(SearchFriendUseCase.ERR_USER_NOT_FOUND, null));
+        });
+    }
+
+    public void sendFriendRequest(String addresseeUserId, String targetLabel) {
+        if (sendFriendRequestUseCase == null) {
+            friendActionEvent.postValue(FriendActionEvent.error("NETWORK_ERROR"));
+            return;
+        }
+        executor.execute(() -> {
+            Result<FriendshipModel> result = sendFriendRequestUseCase.execute(addresseeUserId);
+            if (result != null && result.isSuccess()) {
+                friendActionEvent.postValue(FriendActionEvent.success(FriendActionEvent.Type.REQUEST_SENT, targetLabel));
+                syncLeaderboardWithCloud();
+            } else {
+                friendActionEvent.postValue(FriendActionEvent.error(result != null ? result.getMessage() : "NETWORK_ERROR"));
+            }
+        });
+    }
+
+    public void respondFriendRequest(String friendshipId, boolean accept, String targetLabel) {
+        if (respondFriendRequestUseCase == null) {
+            friendActionEvent.postValue(FriendActionEvent.error("NETWORK_ERROR"));
+            return;
+        }
+        executor.execute(() -> {
+            Result<Void> result = respondFriendRequestUseCase.execute(friendshipId, accept);
+            if (result != null && result.isSuccess()) {
+                FriendActionEvent.Type type = accept
+                        ? FriendActionEvent.Type.REQUEST_ACCEPTED
+                        : FriendActionEvent.Type.REQUEST_DECLINED;
+                friendActionEvent.postValue(FriendActionEvent.success(type, targetLabel));
+                syncLeaderboardWithCloud();
+            } else {
+                friendActionEvent.postValue(FriendActionEvent.error(result != null ? result.getMessage() : "NETWORK_ERROR"));
+            }
+        });
+    }
+
+    public void cancelOrRemoveFriend(String friendshipId, boolean isCancelOutgoing, String targetLabel) {
+        if (removeFriendUseCase == null) {
+            friendActionEvent.postValue(FriendActionEvent.error("NETWORK_ERROR"));
+            return;
+        }
+        executor.execute(() -> {
+            Result<Void> result = removeFriendUseCase.execute(friendshipId);
+            if (result != null && result.isSuccess()) {
+                FriendActionEvent.Type type = isCancelOutgoing
+                        ? FriendActionEvent.Type.REQUEST_CANCELLED
+                        : FriendActionEvent.Type.UNFRIENDED;
+                friendActionEvent.postValue(FriendActionEvent.success(type, targetLabel));
+                syncLeaderboardWithCloud();
+            } else {
+                friendActionEvent.postValue(FriendActionEvent.error(result != null ? result.getMessage() : "NETWORK_ERROR"));
             }
         });
     }
@@ -766,7 +979,6 @@ public class GamificationViewModel extends ViewModel {
             this.totalSafeDays = safeDays;
         }
 
-        updateCurrentUserInMockPool();
         publishPiggyState();
         publishLeaderboard();
         if (!hasUserSentChat) {
@@ -827,7 +1039,9 @@ public class GamificationViewModel extends ViewModel {
 
     private void refreshUserIdentityInternal() {
         UserModel user = authRepository != null ? authRepository.getCurrentUser() : null;
-        if (user != null) {
+        if (user != null && user.getId() != null && !user.getId().trim().isEmpty()) {
+            currentUserId = user.getId();
+            isSignedInLiveData.postValue(true);
             String name = user.getDisplayName();
             if (name != null && !name.trim().isEmpty()) {
                 currentUserDisplayName = name.trim();
@@ -839,17 +1053,29 @@ public class GamificationViewModel extends ViewModel {
 
             String uname = user.getUsername();
             if (uname != null && !uname.trim().isEmpty()) {
-                String clean = uname.trim();
-                currentUserHandle = clean.startsWith("@") ? clean : "@" + clean;
+                currentUserHandle = formatHandleDisplay(uname);
             } else if (user.getEmail() != null && !user.getEmail().trim().isEmpty()) {
                 currentUserHandle = user.getEmail().trim();
             } else {
                 currentUserHandle = GUEST_HANDLE;
             }
         } else {
+            currentUserId = null;
+            isSignedInLiveData.postValue(false);
             currentUserDisplayName = GUEST_DISPLAY_NAME;
             currentUserHandle = GUEST_HANDLE;
         }
+    }
+
+    private static String formatHandleDisplay(String raw) {
+        if (raw == null) {
+            return GUEST_HANDLE;
+        }
+        String clean = raw.trim();
+        while (clean.startsWith("@")) {
+            clean = clean.substring(1).trim();
+        }
+        return clean.isEmpty() ? GUEST_HANDLE : "@" + clean;
     }
 
     private void loadActiveCheckInDays() {
@@ -881,73 +1107,6 @@ public class GamificationViewModel extends ViewModel {
         }
     }
 
-    private void loadFriendHandles() {
-        Set<String> stored = prefs != null ? prefs.getStringSet(KEY_FRIEND_HANDLES, null) : null;
-        if (stored != null && !stored.isEmpty()) {
-            for (String handle : stored) {
-                if (handle != null && !handle.trim().isEmpty()) {
-                    friendHandles.add(handle.trim().toLowerCase(Locale.ROOT));
-                }
-            }
-        } else {
-            friendHandles.add("@minhanh");
-            friendHandles.add("@viethoang");
-            friendHandles.add("@giahuy");
-        }
-    }
-
-    private void saveFriendHandles() {
-        if (prefs == null) {
-            return;
-        }
-        SharedPreferences.Editor editor = prefs.edit();
-        if (editor != null) {
-            editor.putStringSet(KEY_FRIEND_HANDLES, new HashSet<>(friendHandles)).apply();
-        }
-    }
-
-    private void mergeRemoteLeaderboardProfiles(List<LeaderboardProfileModel> remoteProfiles, UserModel signedUser) {
-        synchronized (poolLock) {
-            for (LeaderboardProfileModel profile : remoteProfiles) {
-                if (profile == null || profile.getUsername() == null) {
-                    continue;
-                }
-                String cleanHandle = profile.getUsername().trim();
-                String normalizedHandle = cleanHandle.startsWith("@") ? cleanHandle : "@" + cleanHandle;
-                boolean isMe = (signedUser != null && signedUser.getId() != null && signedUser.getId().equals(profile.getUserId()))
-                        || normalizedHandle.equalsIgnoreCase(currentUserHandle);
-                if (isMe) {
-                    continue;
-                }
-                boolean isFriend = friendHandles.contains(normalizedHandle.toLowerCase(Locale.ROOT));
-                EvolutionStage stage = parseStageOrDefault(profile.getStage(), profile.getStreakDays());
-                LeaderboardEntry entry = new LeaderboardEntry(
-                        0,
-                        profile.getDisplayName() != null ? profile.getDisplayName() : normalizedHandle,
-                        normalizedHandle,
-                        profile.getStreakDays(),
-                        profile.getTotalSafeDays(),
-                        stage,
-                        false,
-                        isFriend
-                );
-
-                boolean replaced = false;
-                for (int i = 0; i < mockPool.size(); i++) {
-                    LeaderboardEntry existing = mockPool.get(i);
-                    if (existing.username != null && existing.username.equalsIgnoreCase(normalizedHandle)) {
-                        mockPool.set(i, entry);
-                        replaced = true;
-                        break;
-                    }
-                }
-                if (!replaced) {
-                    mockPool.add(entry);
-                }
-            }
-        }
-    }
-
     private static EvolutionStage parseStageOrDefault(String stageStr, int streakDays) {
         if (stageStr != null) {
             try {
@@ -956,40 +1115,6 @@ public class GamificationViewModel extends ViewModel {
             }
         }
         return computeStage(streakDays);
-    }
-
-    private void initMockLeaderboard() {
-        synchronized (poolLock) {
-            mockPool.clear();
-            mockPool.add(new LeaderboardEntry(0, "Minh Anh", "@minhanh", 56, 78, EvolutionStage.ROYAL, false, friendHandles.contains("@minhanh")));
-            mockPool.add(new LeaderboardEntry(0, "Việt Hoàng", "@viethoang", 28, 64, EvolutionStage.ADULT, false, friendHandles.contains("@viethoang")));
-            mockPool.add(new LeaderboardEntry(0, currentUserDisplayName, currentUserHandle, streakDays, totalSafeDays, computeStage(streakDays), true, true));
-            mockPool.add(new LeaderboardEntry(0, "Thanh Trúc", "@thanhtruc", 22, 41, EvolutionStage.ADULT, false, friendHandles.contains("@thanhtruc")));
-            mockPool.add(new LeaderboardEntry(0, "Quốc Bảo", "@quocbao", 19, 85, EvolutionStage.STUDENT, false, friendHandles.contains("@quocbao")));
-            mockPool.add(new LeaderboardEntry(0, "Gia Huy", "@giahuy", 9, 27, EvolutionStage.STUDENT, false, friendHandles.contains("@giahuy")));
-            mockPool.add(new LeaderboardEntry(0, "Thảo Vy", "@thaovy", 5, 19, EvolutionStage.BABY, false, friendHandles.contains("@thaovy")));
-        }
-    }
-
-    private void updateCurrentUserInMockPool() {
-        synchronized (poolLock) {
-            for (int i = 0; i < mockPool.size(); i++) {
-                LeaderboardEntry e = mockPool.get(i);
-                if (e.isCurrentUser) {
-                    mockPool.set(i, new LeaderboardEntry(
-                            0,
-                            currentUserDisplayName,
-                            currentUserHandle,
-                            streakDays,
-                            totalSafeDays,
-                            computeStage(streakDays),
-                            true,
-                            e.isFriend
-                    ));
-                    break;
-                }
-            }
-        }
     }
 
     private void publishPiggyState() {
@@ -1140,35 +1265,148 @@ public class GamificationViewModel extends ViewModel {
     }
 
     private void publishLeaderboard() {
-        List<LeaderboardEntry> ranked;
+        List<LeaderboardEntry> ranked = new ArrayList<>();
+        List<FriendshipModel> incoming = new ArrayList<>();
+        List<FriendshipModel> outgoing = new ArrayList<>();
+        int acceptedCount = 0;
+
         synchronized (poolLock) {
-            List<LeaderboardEntry> filtered = new ArrayList<>();
-            for (LeaderboardEntry entry : mockPool) {
-                if (scope == RankingScope.GLOBAL || entry.isFriend || entry.isCurrentUser) {
-                    filtered.add(entry);
+            if (currentUserId == null) {
+                incomingRequests.postValue(incoming);
+                outgoingRequests.postValue(outgoing);
+                acceptedFriendCount.postValue(0);
+                leaderboardEntries.postValue(ranked);
+                return;
+            }
+
+            Map<String, FriendshipModel> byOtherUserId = new HashMap<>();
+            List<FriendshipModel> acceptedFriends = new ArrayList<>();
+            for (FriendshipModel f : allFriendships) {
+                if (f == null || f.getOtherUserId() == null) {
+                    continue;
+                }
+                byOtherUserId.put(f.getOtherUserId(), f);
+                if (f.getStatus() == FriendshipStatus.PENDING_INCOMING) {
+                    incoming.add(f);
+                } else if (f.getStatus() == FriendshipStatus.PENDING_OUTGOING) {
+                    outgoing.add(f);
+                } else if (f.getStatus() == FriendshipStatus.ACCEPTED) {
+                    acceptedFriends.add(f);
+                }
+            }
+            acceptedCount = acceptedFriends.size();
+
+            Map<String, LeaderboardProfileModel> globalByUserId = new HashMap<>();
+            for (LeaderboardProfileModel p : remoteGlobalProfiles) {
+                if (p != null && p.getUserId() != null) {
+                    globalByUserId.put(p.getUserId(), p);
+                }
+            }
+
+            List<LeaderboardEntry> pool = new ArrayList<>();
+            if (scope == RankingScope.GLOBAL) {
+                pool.add(new LeaderboardEntry(
+                        0,
+                        currentUserId,
+                        currentUserDisplayName,
+                        currentUserHandle,
+                        streakDays,
+                        totalSafeDays,
+                        computeStage(streakDays),
+                        true,
+                        null,
+                        null
+                ));
+                for (LeaderboardProfileModel p : remoteGlobalProfiles) {
+                    if (p == null || p.getUserId() == null || currentUserId.equals(p.getUserId())) {
+                        continue;
+                    }
+                    FriendshipModel f = byOtherUserId.get(p.getUserId());
+                    String handle = formatHandleDisplay(p.getUsername());
+                    String name = p.getDisplayName() != null && !p.getDisplayName().trim().isEmpty()
+                            ? p.getDisplayName().trim()
+                            : handle;
+                    pool.add(new LeaderboardEntry(
+                            0,
+                            p.getUserId(),
+                            name,
+                            handle,
+                            p.getStreakDays(),
+                            p.getTotalSafeDays(),
+                            parseStageOrDefault(p.getStage(), p.getStreakDays()),
+                            false,
+                            f != null ? f.getFriendshipId() : null,
+                            f != null ? f.getStatus() : null
+                    ));
+                }
+            } else if (!acceptedFriends.isEmpty()) {
+                pool.add(new LeaderboardEntry(
+                        0,
+                        currentUserId,
+                        currentUserDisplayName,
+                        currentUserHandle,
+                        streakDays,
+                        totalSafeDays,
+                        computeStage(streakDays),
+                        true,
+                        null,
+                        null
+                ));
+                for (FriendshipModel friend : acceptedFriends) {
+                    LeaderboardProfileModel fresh = globalByUserId.get(friend.getOtherUserId());
+                    int friendStreak = fresh != null ? fresh.getStreakDays() : friend.getStreakDays();
+                    int friendSafeDays = fresh != null ? fresh.getTotalSafeDays() : friend.getTotalSafeDays();
+                    String friendStage = fresh != null ? fresh.getStage() : friend.getStage();
+                    String handle = formatHandleDisplay(friend.getUsername());
+                    String name = friend.getDisplayName() != null && !friend.getDisplayName().trim().isEmpty()
+                            ? friend.getDisplayName().trim()
+                            : handle;
+                    pool.add(new LeaderboardEntry(
+                            0,
+                            friend.getOtherUserId(),
+                            name,
+                            handle,
+                            friendStreak,
+                            friendSafeDays,
+                            parseStageOrDefault(friendStage, friendStreak),
+                            false,
+                            friend.getFriendshipId(),
+                            FriendshipStatus.ACCEPTED
+                    ));
                 }
             }
 
             Comparator<LeaderboardEntry> comparator = metric == RankingMetric.STREAK
-                    ? (a, b) -> Integer.compare(b.streakDays, a.streakDays)
-                    : (a, b) -> Integer.compare(b.totalSafeDays, a.totalSafeDays);
-            Collections.sort(filtered, comparator);
+                    ? (a, b) -> {
+                        int c = Integer.compare(b.streakDays, a.streakDays);
+                        return c != 0 ? c : Integer.compare(b.totalSafeDays, a.totalSafeDays);
+                    }
+                    : (a, b) -> {
+                        int c = Integer.compare(b.totalSafeDays, a.totalSafeDays);
+                        return c != 0 ? c : Integer.compare(b.streakDays, a.streakDays);
+                    };
+            Collections.sort(pool, comparator);
 
-            ranked = new ArrayList<>(filtered.size());
-            for (int i = 0; i < filtered.size(); i++) {
-                LeaderboardEntry raw = filtered.get(i);
+            for (int i = 0; i < pool.size(); i++) {
+                LeaderboardEntry raw = pool.get(i);
                 ranked.add(new LeaderboardEntry(
                         i + 1,
+                        raw.userId,
                         raw.displayName,
                         raw.username,
                         raw.streakDays,
                         raw.totalSafeDays,
                         raw.stage,
                         raw.isCurrentUser,
-                        raw.isFriend
+                        raw.friendshipId,
+                        raw.friendshipStatus
                 ));
             }
         }
+
+        incomingRequests.postValue(incoming);
+        outgoingRequests.postValue(outgoing);
+        acceptedFriendCount.postValue(acceptedCount);
         leaderboardEntries.postValue(ranked);
     }
 }

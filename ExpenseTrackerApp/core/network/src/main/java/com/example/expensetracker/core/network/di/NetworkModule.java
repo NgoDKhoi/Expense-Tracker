@@ -3,6 +3,7 @@ package com.example.expensetracker.core.network.di;
 import com.example.expensetracker.core.domain.repository.IAiChatRepository;
 import com.example.expensetracker.core.domain.repository.IAuthRepository;
 import com.example.expensetracker.core.domain.repository.IExchangeRateRepository;
+import com.example.expensetracker.core.domain.repository.IFriendshipRepository;
 import com.example.expensetracker.core.domain.repository.ILeaderboardRepository;
 import com.example.expensetracker.core.domain.repository.ISyncRemote;
 import com.example.expensetracker.core.network.BuildConfig;
@@ -12,6 +13,7 @@ import com.example.expensetracker.core.network.auth.AuthRepositoryImpl;
 import com.example.expensetracker.core.network.auth.SupabaseAuthApi;
 import com.example.expensetracker.core.network.rates.ExchangeRateApi;
 import com.example.expensetracker.core.network.rates.ExchangeRateRepositoryImpl;
+import com.example.expensetracker.core.network.sync.FriendshipRepositoryImpl;
 import com.example.expensetracker.core.network.sync.LeaderboardRepositoryImpl;
 import com.example.expensetracker.core.network.sync.SupabaseSyncApi;
 import com.example.expensetracker.core.network.sync.SupabaseSyncRemote;
@@ -45,6 +47,10 @@ public abstract class NetworkModule {
     @Binds
     @Singleton
     abstract ILeaderboardRepository bindLeaderboardRepository(LeaderboardRepositoryImpl impl);
+
+    @Binds
+    @Singleton
+    abstract IFriendshipRepository bindFriendshipRepository(FriendshipRepositoryImpl impl);
 
     // Retrofit stays inside these methods so modules depending on :core:network don't need it on their classpath.
     @Provides

@@ -439,4 +439,44 @@ Thiết bị: %3$s</string>
     <string name="dialog_delete_loan_title">Xoá khoản ký gửi này?</string>
     <string name="dialog_delete_loan_message">Xoá khoản với %1$s (%2$s) sẽ hoàn lại số dư ví liên kết.</string>
     <string name="cd_loan_photo">Ảnh biên nhận ký gửi</string>
+
+    <!-- Phase 6.3: Kết bạn 2 chiều & Bảng xếp hạng thật -->
+    <string name="leaderboard_rank_unranked">Chưa xếp hạng</string>
+    <string name="leaderboard_guest_title">Đăng nhập để đua top &amp; kết bạn</string>
+    <string name="leaderboard_guest_desc">Chuỗi Streak cá nhân vẫn được ghi nhận ở trên. Hãy đăng nhập để xem bảng xếp hạng toàn cầu thật và kết nối bạn bè.</string>
+    <string name="leaderboard_sign_in_btn">Đăng nhập ngay</string>
+    <string name="leaderboard_friends_empty_title">Chưa có bạn bè nào</string>
+    <string name="leaderboard_friends_empty_desc">Bấm + Kết bạn và tìm theo \@username thật để cùng giữ chuỗi tiết kiệm nhé!</string>
+    <string name="leaderboard_requests_title">Lời mời kết bạn</string>
+    <string name="leaderboard_incoming_section">Lời mời đến</string>
+    <string name="leaderboard_outgoing_section">Đã gửi lời mời</string>
+    <string name="action_accept">Chấp nhận</string>
+    <string name="action_decline">Từ chối</string>
+    <string name="action_cancel_request">Huỷ</string>
+    <string name="action_unfriend">Huỷ kết bạn</string>
+    <string name="action_send_request">Gửi lời mời</string>
+    <string name="action_search">Tìm</string>
+    <string name="action_retry">Thử lại</string>
+    <string name="friend_status_sent">Đã gửi</string>
+    <string name="friend_status_friends">Bạn bè</string>
+    <string name="friend_status_incoming">Muốn kết bạn</string>
+    <string name="dialog_search_friend_subtitle">Nhập chính xác \@username của bạn bè trên Expense Tracker</string>
+    <string name="error_friend_not_found">Không tìm thấy tài khoản có \@username này</string>
+    <string name="error_friend_invalid_username">Username gồm 3–20 ký tự (chữ thường, số hoặc _)</string>
+    <string name="error_friend_cannot_add_self">Bạn không thể tự kết bạn với chính mình</string>
+    <string name="error_friend_already_exists">Đã tồn tại lời mời hoặc đã là bạn bè với người này</string>
+    <string name="error_friend_network">Lỗi kết nối mạng. Vui lòng kiểm tra Internet và thử lại.</string>
+    <string name="error_friend_not_signed_in">Vui lòng đăng nhập để sử dụng tính năng kết bạn</string>
+    <string name="leaderboard_error_load">Không thể tải bảng xếp hạng từ máy chủ.</string>
+    <string name="msg_friend_request_sent">Đã gửi lời mời kết bạn tới %1$s</string>
+    <string name="msg_friend_request_accepted">Bạn và %1$s đã trở thành bạn bè!</string>
+    <string name="msg_friend_request_declined">Đã từ chối lời mời của %1$s</string>
+    <string name="msg_friend_request_cancelled">Đã huỷ lời mời gửi tới %1$s</string>
+    <string name="msg_friend_removed">Đã huỷ kết bạn với %1$s</string>
+    <string name="dialog_unfriend_title">Huỷ kết bạn với %1$s?</string>
+    <string name="dialog_unfriend_message">Bạn và %1$s sẽ không còn thấy nhau trong Bảng xếp hạng Bạn bè.</string>
+    <string name="dialog_cancel_request_title">Huỷ lời mời kết bạn?</string>
+    <string name="dialog_cancel_request_message">Huỷ lời mời kết bạn đã gửi tới %1$s?</string>
+    <string name="cd_add_friend_row">Gửi lời mời kết bạn</string>
+    <string name="cd_unfriend_row">Huỷ kết bạn</string>
 </resources>

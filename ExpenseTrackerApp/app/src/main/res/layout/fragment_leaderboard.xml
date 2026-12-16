@@ -22,7 +22,7 @@
             android:textSize="@dimen/text_size_headline"
             android:textStyle="bold" />
 
-        <!-- Your Current Standing Summary Card -->
+        <!-- Your Current Standing Summary Card (kept visible for both Guest and Signed-in) -->
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -55,6 +55,7 @@
                         android:layout_width="28dp"
                         android:layout_height="28dp"
                         android:contentDescription="@null"
+                        android:importantForAccessibility="no"
                         android:src="@drawable/ic_trophy" />
 
                     <TextView
@@ -63,8 +64,11 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/spacing_s"
                         android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/leaderboard_rank_unranked"
                         android:textColor="@color/expense_orange"
-                        android:textSize="22sp"
+                        android:textSize="20sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -98,6 +102,7 @@
                             android:layout_width="@dimen/icon_size_s"
                             android:layout_height="@dimen/icon_size_s"
                             android:contentDescription="@null"
+                            android:importantForAccessibility="no"
                             android:src="@drawable/ic_fire_streak" />
 
                         <TextView
@@ -124,6 +129,7 @@
                             android:layout_width="@dimen/icon_size_s"
                             android:layout_height="@dimen/icon_size_s"
                             android:contentDescription="@null"
+                            android:importantForAccessibility="no"
                             android:src="@drawable/ic_trophy" />
 
                         <TextView
@@ -139,82 +145,291 @@
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 
-        <!-- Ranking Metric Segmented Switch -->
-        <LinearLayout
+        <!-- Guest Empty State (No mock profiles shown) -->
+        <androidx.cardview.widget.CardView
+            android:id="@+id/card_leaderboard_guest_empty"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_m"
-            android:background="@drawable/bg_segment_track"
-            android:orientation="horizontal"
-            android:padding="@dimen/spacing_xs">
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/card_dark"
+            app:cardCornerRadius="@dimen/radius_l"
+            app:cardElevation="2dp">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_metric_streak"
-                style="@style/Widget.ExpenseTracker.SegmentButton"
-                android:checked="true"
-                android:text="@string/leaderboard_mode_streak" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:padding="@dimen/spacing_l">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_metric_total_days"
-                style="@style/Widget.ExpenseTracker.SegmentButton"
-                android:text="@string/leaderboard_mode_total_days" />
-        </LinearLayout>
+                <ImageView
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_person"
+                    app:tint="@color/expense_orange" />
 
-        <!-- Scope Filter Chips (Global / Friends) + Add Friend Action -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center"
+                    android:text="@string/leaderboard_guest_title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center"
+                    android:text="@string/leaderboard_guest_desc"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_leaderboard_sign_in"
+                    style="@style/Widget.Material3.Button.UnelevatedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="@dimen/spacing_m"
+                    android:paddingHorizontal="24dp"
+                    android:text="@string/leaderboard_sign_in_btn"
+                    android:textColor="@color/white"
+                    app:backgroundTint="@color/expense_orange"
+                    app:cornerRadius="22dp" />
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+
+        <!-- Signed-in Social & Leaderboard Content -->
         <LinearLayout
+            android:id="@+id/ll_leaderboard_signed_in_content"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_s"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/chip_group_scope"
-                android:layout_width="wrap_content"
+            <!-- Ranking Metric Segmented Switch -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:selectionRequired="true"
-                app:singleLine="true"
-                app:singleSelection="true">
+                android:layout_marginTop="@dimen/spacing_m"
+                android:background="@drawable/bg_segment_track"
+                android:orientation="horizontal"
+                android:padding="@dimen/spacing_xs">
 
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_scope_global"
-                    style="@style/Widget.ExpenseTracker.Chip.Category"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_metric_streak"
+                    style="@style/Widget.ExpenseTracker.SegmentButton"
                     android:checked="true"
-                    android:text="@string/leaderboard_scope_global" />
+                    android:text="@string/leaderboard_mode_streak" />
 
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_scope_friends"
-                    style="@style/Widget.ExpenseTracker.Chip.Category"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_metric_total_days"
+                    style="@style/Widget.ExpenseTracker.SegmentButton"
+                    android:text="@string/leaderboard_mode_total_days" />
+            </LinearLayout>
+
+            <!-- Scope Filter Chips (Global / Friends) + Add Friend Action -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_s"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chip_group_scope"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/leaderboard_scope_friends" />
-            </com.google.android.material.chip.ChipGroup>
+                    app:selectionRequired="true"
+                    app:singleLine="true"
+                    app:singleSelection="true">
 
-            <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_scope_global"
+                        style="@style/Widget.ExpenseTracker.Chip.Category"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="@string/leaderboard_scope_global" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_add_friend"
-                style="@style/Widget.Material3.Button.TextButton"
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_scope_friends"
+                        style="@style/Widget.ExpenseTracker.Chip.Category"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/leaderboard_scope_friends" />
+                </com.google.android.material.chip.ChipGroup>
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_add_friend"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="40dp"
+                    android:text="@string/leaderboard_add_friend_btn"
+                    android:textColor="@color/expense_orange"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Two-Way Friend Requests Card (Incoming & Outgoing) -->
+            <androidx.cardview.widget.CardView
+                android:id="@+id/card_friend_requests"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_s"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/card_dark"
+                app:cardCornerRadius="@dimen/radius_l"
+                app:cardElevation="2dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/leaderboard_requests_title"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_incoming_header"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/leaderboard_incoming_section"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rv_incoming_requests"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:nestedScrollingEnabled="false"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/tv_outgoing_header"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/leaderboard_outgoing_section"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rv_outgoing_requests"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:nestedScrollingEnabled="false"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+            <ProgressBar
+                android:id="@+id/pb_leaderboard_loading"
+                style="?android:attr/progressBarStyleSmall"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minHeight="40dp"
-                android:text="@string/leaderboard_add_friend_btn"
-                android:textColor="@color/expense_orange"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="12dp"
+                android:indeterminateTint="@color/expense_orange"
+                android:visibility="gone" />
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rv_leaderboard"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_s"
-            android:nestedScrollingEnabled="false" />
+            <!-- Network Error Banner with Retry -->
+            <LinearLayout
+                android:id="@+id/card_leaderboard_error"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_s"
+                android:background="@drawable/bg_leaderboard_item"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="12dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tv_leaderboard_error_msg"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/leaderboard_error_load"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_leaderboard_retry"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/action_retry"
+                    android:textColor="@color/expense_orange"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Friends Tab Empty State -->
+            <androidx.cardview.widget.CardView
+                android:id="@+id/card_friends_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_s"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/card_dark"
+                app:cardCornerRadius="@dimen/radius_l"
+                app:cardElevation="2dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_l">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="@string/leaderboard_friends_empty_title"
+                        android:textColor="@color/text_primary"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:gravity="center"
+                        android:text="@string/leaderboard_friends_empty_desc"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_leaderboard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_s"
+                android:nestedScrollingEnabled="false" />
+        </LinearLayout>
 
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

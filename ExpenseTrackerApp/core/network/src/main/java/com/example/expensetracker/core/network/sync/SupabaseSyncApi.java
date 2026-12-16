@@ -1,12 +1,17 @@
 package com.example.expensetracker.core.network.sync;
 
 import com.example.expensetracker.core.network.sync.dto.CategoryRow;
+import com.example.expensetracker.core.network.sync.dto.CreateFriendshipRequest;
+import com.example.expensetracker.core.network.sync.dto.FriendshipRow;
 import com.example.expensetracker.core.network.sync.dto.LeaderboardRow;
 import com.example.expensetracker.core.network.sync.dto.LoanRow;
+import com.example.expensetracker.core.network.sync.dto.SearchUserRequest;
 import com.example.expensetracker.core.network.sync.dto.TransactionRow;
+import com.example.expensetracker.core.network.sync.dto.UpdateFriendshipStatusRequest;
 import com.example.expensetracker.core.network.sync.dto.WalletRow;
 
 import java.util.List;
+import java.util.Map;
 
 import okhttp3.RequestBody;
 import okhttp3.ResponseBody;
@@ -16,6 +21,7 @@ import retrofit2.http.DELETE;
 import retrofit2.http.GET;
 import retrofit2.http.Header;
 import retrofit2.http.Headers;
+import retrofit2.http.PATCH;
 import retrofit2.http.POST;
 import retrofit2.http.Path;
 import retrofit2.http.Query;
@@ -64,6 +70,25 @@ public interface SupabaseSyncApi {
 
     @GET("rest/v1/leaderboard_profiles?order=streak_days.desc")
     Call<List<LeaderboardRow>> getLeaderboardProfiles(@Header("Authorization") String bearer, @Query("limit") int limit);
+
+    @POST("rest/v1/rpc/search_user_by_username")
+    Call<List<LeaderboardRow>> searchUserByUsername(@Header("Authorization") String bearer, @Body SearchUserRequest body);
+
+    @POST("rest/v1/rpc/get_my_friendships_with_profiles")
+    Call<List<FriendshipRow>> getMyFriendships(@Header("Authorization") String bearer, @Body Map<String, Object> body);
+
+    @Headers("Prefer: return=representation")
+    @POST("rest/v1/friendships")
+    Call<List<FriendshipRow>> createFriendship(@Header("Authorization") String bearer, @Body CreateFriendshipRequest body);
+
+    @Headers("Prefer: return=minimal")
+    @PATCH("rest/v1/friendships")
+    Call<Void> updateFriendshipStatus(@Header("Authorization") String bearer, @Query("id") String idFilter,
+                                      @Body UpdateFriendshipStatusRequest body);
+
+    @Headers("Prefer: return=minimal")
+    @DELETE("rest/v1/friendships")
+    Call<Void> deleteFriendship(@Header("Authorization") String bearer, @Query("id") String idFilter);
 
     // Receipt photos in the private "receipts" bucket (supabase/receipt_storage.sql). path = <user_id>/<uuid>/<file>.
     @Headers("x-upsert: true")

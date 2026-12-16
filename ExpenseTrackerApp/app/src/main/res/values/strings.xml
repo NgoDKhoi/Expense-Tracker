@@ -441,4 +441,44 @@ Device: %3$s</string>
     <string name="dialog_delete_loan_title">Delete this loan?</string>
     <string name="dialog_delete_loan_message">Removing %1$s (%2$s) will restore your linked wallet balance.</string>
     <string name="cd_loan_photo">Loan receipt photo</string>
+
+    <!-- Phase 6.3: Two-Way Friends & Real Leaderboard -->
+    <string name="leaderboard_rank_unranked">Unranked</string>
+    <string name="leaderboard_guest_title">Sign in to compete &amp; add friends</string>
+    <string name="leaderboard_guest_desc">Your local Piggy streak is still tracked above. Sign in to view the real global leaderboard and connect with friends.</string>
+    <string name="leaderboard_sign_in_btn">Sign in now</string>
+    <string name="leaderboard_friends_empty_title">No friends yet</string>
+    <string name="leaderboard_friends_empty_desc">Tap + Add Friend and search by \@username to start competing together!</string>
+    <string name="leaderboard_requests_title">Friend Requests</string>
+    <string name="leaderboard_incoming_section">Incoming requests</string>
+    <string name="leaderboard_outgoing_section">Sent requests</string>
+    <string name="action_accept">Accept</string>
+    <string name="action_decline">Decline</string>
+    <string name="action_cancel_request">Cancel</string>
+    <string name="action_unfriend">Unfriend</string>
+    <string name="action_send_request">Send request</string>
+    <string name="action_search">Search</string>
+    <string name="action_retry">Retry</string>
+    <string name="friend_status_sent">Sent</string>
+    <string name="friend_status_friends">Friends</string>
+    <string name="friend_status_incoming">Wants to connect</string>
+    <string name="dialog_search_friend_subtitle">Enter your friend\'s exact \@username on Expense Tracker</string>
+    <string name="error_friend_not_found">No account found with \@username</string>
+    <string name="error_friend_invalid_username">Username must be 3–20 characters (letters, numbers, _)</string>
+    <string name="error_friend_cannot_add_self">You cannot add yourself as a friend</string>
+    <string name="error_friend_already_exists">You already have a request or friendship with this user</string>
+    <string name="error_friend_network">Connection error. Please check your internet and try again.</string>
+    <string name="error_friend_not_signed_in">Please sign in first to add friends</string>
+    <string name="leaderboard_error_load">Could not load leaderboard from server.</string>
+    <string name="msg_friend_request_sent">Friend request sent to %1$s</string>
+    <string name="msg_friend_request_accepted">You and %1$s are now friends!</string>
+    <string name="msg_friend_request_declined">Declined friend request from %1$s</string>
+    <string name="msg_friend_request_cancelled">Cancelled friend request to %1$s</string>
+    <string name="msg_friend_removed">Removed %1$s from friends</string>
+    <string name="dialog_unfriend_title">Unfriend %1$s?</string>
+    <string name="dialog_unfriend_message">You and %1$s will no longer appear on each other\'s Friends leaderboard.</string>
+    <string name="dialog_cancel_request_title">Cancel friend request?</string>
+    <string name="dialog_cancel_request_message">Cancel the pending request sent to %1$s?</string>
+    <string name="cd_add_friend_row">Send friend request</string>
+    <string name="cd_unfriend_row">Unfriend</string>
 </resources>
