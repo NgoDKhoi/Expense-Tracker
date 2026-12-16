@@ -20,6 +20,8 @@ import com.example.expensetracker.core.network.sync.SupabaseSyncRemote;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
+import java.util.concurrent.TimeUnit;
+
 import javax.inject.Singleton;
 
 import dagger.Binds;
@@ -85,9 +87,14 @@ public abstract class NetworkModule {
     @Provides
     @Singleton
     static GeminiApi provideGeminiApi() {
+        OkHttpClient client = new OkHttpClient.Builder()
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(25, TimeUnit.SECONDS)
+                .writeTimeout(15, TimeUnit.SECONDS)
+                .build();
         return new Retrofit.Builder()
                 .baseUrl("https://generativelanguage.googleapis.com/")
-                .client(new OkHttpClient.Builder().build())
+                .client(client)
                 .addConverterFactory(GsonConverterFactory.create(new Gson()))
                 .build()
                 .create(GeminiApi.class);

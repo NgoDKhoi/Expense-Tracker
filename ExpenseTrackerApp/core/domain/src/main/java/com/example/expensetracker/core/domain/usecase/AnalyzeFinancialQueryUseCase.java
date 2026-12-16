@@ -93,20 +93,25 @@ public class AnalyzeFinancialQueryUseCase {
             );
         }
 
-        // Conversational Guard: route greetings, empathy, purchase/meal advice away from template stats.
+        // 1. Conversational & What-If Guard: route greetings, empathy, what-if spending, purchase/meal advice away from template stats.
         ConversationType conversationType = ConversationalQueryDetector.detect(ctx.query);
         if (conversationType != ConversationType.NONE) {
-            AiQueryResponse cloud = tryCloudReply(ctx, FinancialIntent.OUT_OF_SCOPE, 0f);
-            if (cloud != null) {
-                return cloud;
+            CloudAttempt cloud = tryCloudReply(ctx, FinancialIntent.OUT_OF_SCOPE, 0f);
+            if (cloud.response != null) {
+                return cloud.response;
             }
             return offlineCompanionReply(ctx, conversationType, 0L);
         }
 
+        // 2. Loans Fast-Path: handle Ký gửi questions offline in <1ms even while 9-class model assets are upgrading to 10-class.
         IntentPrediction prediction = classifySafely(ctx.query);
         FinancialIntent intent = prediction != null ? prediction.getIntent() : FinancialIntent.OUT_OF_SCOPE;
         float confidence = prediction != null ? prediction.getConfidence() : 0f;
         long latencyMs = prediction != null ? prediction.getLatencyMs() : 0L;
+        if (ConversationalQueryDetector.isLoansQuery(ctx.query) && intent != FinancialIntent.QUERY_LOANS) {
+            return localReply(ctx, FinancialIntent.QUERY_LOANS, Math.max(confidence, 0.95f), latencyMs);
+        }
+
         float highThreshold = Math.max(MEDIUM_CONFIDENCE_THRESHOLD, intentClassifier.getConfidenceThreshold());
         boolean highConfidenceValid = intent != FinancialIntent.OUT_OF_SCOPE && confidence >= highThreshold;
         boolean mediumConfidenceValid = intent != FinancialIntent.OUT_OF_SCOPE && confidence >= MEDIUM_CONFIDENCE_THRESHOLD;
@@ -115,20 +120,26 @@ public class AnalyzeFinancialQueryUseCase {
             return localReply(ctx, intent, confidence, latencyMs);
         }
 
+        // 3. Short-Query Safety Net: recover concise 2-6 word Messenger queries when TFLite hesitates.
+        FinancialIntent shortMetric = ConversationalQueryDetector.detectShortMetricFallback(ctx.query);
+        if (shortMetric != null) {
+            return localReply(ctx, shortMetric, Math.max(confidence, highThreshold), latencyMs);
+        }
+
         if (mediumConfidenceValid) {
-            AiQueryResponse cloud = tryCloudReply(ctx, intent, confidence);
-            if (cloud != null) {
-                return cloud;
+            CloudAttempt cloud = tryCloudReply(ctx, intent, confidence);
+            if (cloud.response != null) {
+                return cloud.response;
             }
             return localReply(ctx, intent, confidence, latencyMs);
         }
 
-        AiQueryResponse cloud = tryCloudReply(ctx, intent, confidence);
-        if (cloud != null) {
-            return cloud;
+        CloudAttempt cloud = tryCloudReply(ctx, intent, confidence);
+        if (cloud.response != null) {
+            return cloud.response;
         }
 
-        return offlineFallback(ctx, intent, confidence, latencyMs);
+        return offlineFallback(ctx, intent, confidence, latencyMs, cloud.errorCode);
     }
 
     private AiQueryResponse localReply(QueryContext ctx,
@@ -142,9 +153,10 @@ public class AnalyzeFinancialQueryUseCase {
     private AiQueryResponse offlineFallback(QueryContext ctx,
                                             FinancialIntent intent,
                                             float confidence,
-                                            long latencyMs) {
+                                            long latencyMs,
+                                            String cloudErrorCode) {
         return new AiQueryResponse(
-                formatter.formatOfflineFallback(ctx.tone),
+                formatter.formatGeminiErrorFallback(ctx.tone, cloudErrorCode),
                 Source.OFFLINE_FALLBACK,
                 intent,
                 confidence,
@@ -195,9 +207,9 @@ public class AnalyzeFinancialQueryUseCase {
         return null;
     }
 
-    private AiQueryResponse tryCloudReply(QueryContext ctx, FinancialIntent intent, float confidence) {
+    private CloudAttempt tryCloudReply(QueryContext ctx, FinancialIntent intent, float confidence) {
         if (sendAiChatPromptUseCase == null || !sendAiChatPromptUseCase.isConfigured()) {
-            return null;
+            return new CloudAttempt(null, "GEMINI_NOT_CONFIGURED");
         }
         String systemPrompt = formatter.buildCloudSystemPrompt(ctx.tone, buildFinancialSummaryContext(ctx));
         long startNs = System.nanoTime();
@@ -208,10 +220,15 @@ public class AnalyzeFinancialQueryUseCase {
         if (cloudRes != null && cloudRes.isSuccess()) {
             String text = cloudRes.getData();
             if (text != null && !text.trim().isEmpty()) {
-                return new AiQueryResponse(text.trim(), Source.GEMINI_CLOUD, intent, confidence, cloudLatencyMs, ctx.tone);
+                return new CloudAttempt(
+                        new AiQueryResponse(text.trim(), Source.GEMINI_CLOUD, intent, confidence, cloudLatencyMs, ctx.tone),
+                        null
+                );
             }
+            return new CloudAttempt(null, "EMPTY_RESPONSE");
         }
-        return null;
+        String errorCode = cloudRes != null ? cloudRes.getMessage() : "NETWORK_ERROR";
+        return new CloudAttempt(null, errorCode);
     }
 
     private String buildLocalDbReply(QueryContext ctx, FinancialIntent intent) {
@@ -232,6 +249,8 @@ public class AnalyzeFinancialQueryUseCase {
                 return formatter.formatWalletHealth(ctx.tone, ctx.wallets, ctx.currencySymbol, ctx.currencyRate);
             case STREAK_ADVICE:
                 return handleStreakAdvice(ctx);
+            case QUERY_LOANS:
+                return formatter.formatLoansSummary(ctx.tone, ctx.loans, ctx.nowMillis, ctx.currencySymbol, ctx.currencyRate);
             case OUT_OF_SCOPE:
             default:
                 return formatter.formatOfflineFallback(ctx.tone);
@@ -490,6 +509,16 @@ public class AnalyzeFinancialQueryUseCase {
             }
         }
         return count;
+    }
+
+    private static final class CloudAttempt {
+        final AiQueryResponse response;
+        final String errorCode;
+
+        CloudAttempt(AiQueryResponse response, String errorCode) {
+            this.response = response;
+            this.errorCode = errorCode;
+        }
     }
 
     private static final class PeriodStats {

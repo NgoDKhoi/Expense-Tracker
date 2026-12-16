@@ -28,6 +28,20 @@ public class OfflineCompanionResponderTest {
         assertEquals(1_500_000.0, OfflineCompanionResponder.extractAmountVnd("1.5 triệu có đắt không?", 1.0), 0.1);
         assertEquals(500_000.0, OfflineCompanionResponder.extractAmountVnd("chi 500.000 được không?", 1.0), 0.1);
         assertEquals(500_000.0, OfflineCompanionResponder.extractAmountVnd("mua món $20 ổn không?", 25_000.0), 0.1);
+        assertEquals(200_000.0, OfflineCompanionResponder.extractAmountVnd("làm ly 2 xị nha", 1.0), 0.1);
+        assertEquals(300_000.0, OfflineCompanionResponder.extractAmountVnd("tốn 3 lít không", 1.0), 0.1);
+        assertEquals(2_000_000.0, OfflineCompanionResponder.extractAmountVnd("cái này 2 chai", 1.0), 0.1);
+    }
+
+    @Test
+    public void whatIfSpendingWhenDailyLimitExhaustedReportsExactOverLimitAndStreakBreak() {
+        String reply = responder.respond(
+                ConversationType.PURCHASE_DECISION, PiggyTone.GENZ_PLAYFUL, "tui tiêu thêm 10k nha", 20,
+                100_000, 100_000, 500_000, "₫", 1.0
+        );
+        assertTrue(reply.contains("10,000 ₫"));
+        assertTrue(reply.contains("110,000 ₫"));
+        assertTrue(reply.contains("Streak"));
     }
 
     @Test

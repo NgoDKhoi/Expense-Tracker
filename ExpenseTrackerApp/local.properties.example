@@ -1,0 +1,14 @@
+# Copy this file to ExpenseTrackerApp/local.properties (gitignored).
+# Android SDK path (Android Studio fills this automatically)
+# sdk.dir=C:\\Users\\<YOU>\\AppData\\Local\\Android\\Sdk
+
+# Supabase project credentials
+SUPABASE_URL=https://your-project-ref.supabase.co
+SUPABASE_ANON_KEY=your-supabase-anon-key
+
+# Google Gemini API Key (create free key at https://aistudio.google.com/apikey)
+GEMINI_API_KEY=your-gemini-api-key
+
+# Optional: override preferred Gemini model first in the fallback chain
+# Default chain: gemini-2.5-flash -> gemini-2.5-flash-lite -> gemini-2.0-flash
+# GEMINI_MODEL=gemini-2.5-flash

@@ -3,7 +3,7 @@ package com.example.expensetracker.core.domain.model;
 import java.util.Locale;
 
 /**
- * Matches the 9 Vietnamese financial query intents exported in intent_vocab.json.
+ * Matches the 10 Vietnamese financial query intents (9 ML v2 + QUERY_LOANS v3).
  */
 public enum FinancialIntent {
     QUERY_TODAY_SUMMARY,
@@ -14,6 +14,7 @@ public enum FinancialIntent {
     FORECAST_MONTH_END,
     WALLET_HEALTH,
     STREAK_ADVICE,
+    QUERY_LOANS,
     OUT_OF_SCOPE;
 
     public static FinancialIntent fromLabel(String label) {

@@ -12,7 +12,7 @@ public class GeminiRequest {
     public static final int MAX_HISTORY_TURNS = 10;
     public static final float DEFAULT_TEMPERATURE = 0.85f;
     public static final float DEFAULT_TOP_P = 0.92f;
-    public static final int DEFAULT_MAX_OUTPUT_TOKENS = 280;
+    public static final int DEFAULT_MAX_OUTPUT_TOKENS = 512;
 
     @SerializedName("system_instruction")
     public final Content systemInstruction;
@@ -28,9 +28,14 @@ public class GeminiRequest {
     }
 
     public GeminiRequest(String systemText, List<ChatTurn> history, String userText) {
+        this(systemText, history, userText, false);
+    }
+
+    public GeminiRequest(String systemText, List<ChatTurn> history, String userText, boolean disableThinking) {
         this.systemInstruction = new Content(null, Collections.singletonList(new Part(systemText != null ? systemText : "")));
         this.contents = normalizeContents(history, userText);
-        this.generationConfig = new GenerationConfig(DEFAULT_TEMPERATURE, DEFAULT_TOP_P, DEFAULT_MAX_OUTPUT_TOKENS);
+        ThinkingConfig thinking = disableThinking ? new ThinkingConfig(0) : null;
+        this.generationConfig = new GenerationConfig(DEFAULT_TEMPERATURE, DEFAULT_TOP_P, DEFAULT_MAX_OUTPUT_TOKENS, thinking);
     }
 
     /**
@@ -112,10 +117,27 @@ public class GeminiRequest {
         @SerializedName("maxOutputTokens")
         public final int maxOutputTokens;
 
+        @SerializedName("thinkingConfig")
+        public final ThinkingConfig thinkingConfig;
+
         public GenerationConfig(float temperature, float topP, int maxOutputTokens) {
+            this(temperature, topP, maxOutputTokens, null);
+        }
+
+        public GenerationConfig(float temperature, float topP, int maxOutputTokens, ThinkingConfig thinkingConfig) {
             this.temperature = temperature;
             this.topP = topP;
             this.maxOutputTokens = maxOutputTokens;
+            this.thinkingConfig = thinkingConfig;
+        }
+    }
+
+    public static class ThinkingConfig {
+        @SerializedName("thinkingBudget")
+        public final int thinkingBudget;
+
+        public ThinkingConfig(int thinkingBudget) {
+            this.thinkingBudget = thinkingBudget;
         }
     }
 

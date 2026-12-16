@@ -19,8 +19,9 @@ public class OfflineCompanionResponder {
 
     private static final Pattern PREFIX_CURRENCY = Pattern.compile("(?:[$€]|usd|eur)\\s*(\\d+(?:[.,]\\d+)?)", Pattern.CASE_INSENSITIVE);
     private static final Pattern SUFFIX_CURRENCY = Pattern.compile("(\\d+(?:[.,]\\d+)?)\\s*(?:[$€]|usd|eur)", Pattern.CASE_INSENSITIVE);
-    private static final Pattern MILLION_DECIMAL = Pattern.compile("(?:^|\\s)(\\d+[.,]\\d+)\\s*(?:tr|triệu|trieu|cu|củ)", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-    private static final Pattern MILLION_SPLIT = Pattern.compile("(?:^|\\s)(\\d+)\\s*(?:tr|triệu|trieu|cu|củ)\\s*(\\d{1,2})?", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern MILLION_DECIMAL = Pattern.compile("(?:^|\\s)(\\d+[.,]\\d+)\\s*(?:tr|triệu|trieu|cu|củ|chai)", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern MILLION_SPLIT = Pattern.compile("(?:^|\\s)(\\d+)\\s*(?:tr|triệu|trieu|cu|củ|chai)\\s*(\\d{1,2})?", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern HUNDRED_K_UNIT = Pattern.compile("(?:^|\\s)(\\d+(?:[.,]\\d+)?)\\s*(?:xị|xi|lít|lit)(?=\\s|$|[?!.,])", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     private static final Pattern THOUSAND_UNIT = Pattern.compile("(\\d+(?:[.,]\\d+)?)\\s*(?:k|nghìn|nghin|ngàn|ngan|cành|canh)", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     private static final Pattern PLAIN_NUMBER = Pattern.compile("\\b(\\d{1,3}(?:[.,]\\d{3})+|\\d{5,9})\\b");
 
@@ -98,6 +99,11 @@ public class OfflineCompanionResponder {
                 whole += frac;
             }
             return whole;
+        }
+
+        Matcher mHundredK = HUNDRED_K_UNIT.matcher(text);
+        if (mHundredK.find()) {
+            return parseFlexibleNumber(mHundredK.group(1)) * 100_000.0;
         }
 
         Matcher mThousand = THOUSAND_UNIT.matcher(text);
@@ -240,6 +246,26 @@ public class OfflineCompanionResponder {
         }
 
         String priceStr = PiggyPersonaFormatter.formatAmount(extractedVnd, symbol, vndPerUnit);
+        if (remainingDaily <= 0.0) {
+            double newTotalVnd = todaySpentVnd + extractedVnd;
+            double overVnd = Math.max(0.0, newTotalVnd - dailyLimitVnd);
+            String newTotalStr = PiggyPersonaFormatter.formatAmount(newTotalVnd, symbol, vndPerUnit);
+            String overStr = PiggyPersonaFormatter.formatAmount(overVnd, symbol, vndPerUnit);
+            String limitStr = PiggyPersonaFormatter.formatAmount(dailyLimitVnd, symbol, vndPerUnit);
+            switch (tone) {
+                case SAVAGE_ROAST:
+                    return "Khoan đã chủ tịch ơi! Hạn mức " + limitStr + " hôm nay đã cạn rồi — nếu chi thêm " + priceStr
+                            + " thì tổng hôm nay vọt lên " + newTotalStr + " (lố trần " + overStr + ") và bay Streak luôn đó. Nhịn tới mai được không?";
+                case FORMAL:
+                    return "Hôm nay bạn đã chạm hạn mức " + limitStr + ". Nếu chi thêm " + priceStr
+                            + ", tổng chi trong ngày sẽ lên " + newTotalStr + " (vượt trần " + overStr + ") và làm gián đoạn chuỗi Streak.";
+                case GENZ_PLAYFUL:
+                default:
+                    return "Ui phanh nhẹ bồ ơi! Hạn mức " + limitStr + " hôm nay đã chạm vạch rồi — tiêu thêm " + priceStr
+                            + " nữa là tổng lên " + newTotalStr + " (lố " + overStr + ") và đứt Streak hôm nay luôn đó. Để sang mai chốt nha!";
+            }
+        }
+
         if (extractedVnd <= remainingDaily) {
             switch (tone) {
                 case SAVAGE_ROAST:

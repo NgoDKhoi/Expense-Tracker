@@ -1,5 +1,7 @@
 package com.example.expensetracker.core.network.ai;
 
+import android.util.Log;
+
 import com.example.expensetracker.core.domain.Result;
 import com.example.expensetracker.core.domain.model.ChatTurn;
 import com.example.expensetracker.core.domain.repository.IAiChatRepository;
@@ -7,28 +9,60 @@ import com.example.expensetracker.core.network.BuildConfig;
 import com.example.expensetracker.core.network.ai.dto.GeminiRequest;
 import com.example.expensetracker.core.network.ai.dto.GeminiResponse;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
+import okhttp3.ResponseBody;
 import retrofit2.Response;
 
 @Singleton
 public class GeminiChatRepositoryImpl implements IAiChatRepository {
 
+    private static final String TAG = "GeminiChat";
+    static final List<String> DEFAULT_MODELS = Collections.unmodifiableList(Arrays.asList(
+            "gemini-2.5-flash",
+            "gemini-2.5-flash-lite",
+            "gemini-2.0-flash"
+    ));
+
     private final GeminiApi geminiApi;
+    private final String apiKey;
+    private final List<String> modelChain;
 
     @Inject
     public GeminiChatRepositoryImpl(GeminiApi geminiApi) {
+        this(geminiApi, BuildConfig.GEMINI_API_KEY, resolveModelChain(BuildConfig.GEMINI_MODEL));
+    }
+
+    GeminiChatRepositoryImpl(GeminiApi geminiApi, String apiKey, List<String> modelChain) {
         this.geminiApi = geminiApi;
+        this.apiKey = apiKey != null ? apiKey.trim() : "";
+        this.modelChain = (modelChain != null && !modelChain.isEmpty())
+                ? Collections.unmodifiableList(new ArrayList<>(modelChain))
+                : DEFAULT_MODELS;
+    }
+
+    static List<String> resolveModelChain(String configuredModel) {
+        List<String> chain = new ArrayList<>();
+        if (configuredModel != null && !configuredModel.trim().isEmpty()) {
+            chain.add(configuredModel.trim());
+        }
+        for (String fallback : DEFAULT_MODELS) {
+            if (!chain.contains(fallback)) {
+                chain.add(fallback);
+            }
+        }
+        return chain;
     }
 
     @Override
     public boolean isConfigured() {
-        String key = BuildConfig.GEMINI_API_KEY;
-        return key != null && !key.trim().isEmpty();
+        return !apiKey.isEmpty();
     }
 
     @Override
@@ -39,23 +73,77 @@ public class GeminiChatRepositoryImpl implements IAiChatRepository {
     @Override
     public Result<String> sendConversation(String systemInstruction, List<ChatTurn> history, String userMessage) {
         if (!isConfigured()) {
+            logWarn("GEMINI_API_KEY is empty in BuildConfig (add GEMINI_API_KEY=... to local.properties).");
             return Result.error("GEMINI_NOT_CONFIGURED", null);
         }
+
+        String lastErrorCode = "NETWORK_ERROR";
+        Exception lastException = null;
+
+        for (String model : modelChain) {
+            boolean disableThinking = model != null && model.startsWith("gemini-2.5");
+            try {
+                GeminiRequest request = new GeminiRequest(systemInstruction, history, userMessage, disableThinking);
+                Response<GeminiResponse> response = geminiApi
+                        .generateContent(model, apiKey, request)
+                        .execute();
+
+                if (response.isSuccessful() && response.body() != null) {
+                    String text = response.body().firstText();
+                    if (text != null && !text.trim().isEmpty()) {
+                        return Result.success(text.trim());
+                    }
+                    logWarn("Model " + model + " returned EMPTY_RESPONSE");
+                    lastErrorCode = "EMPTY_RESPONSE";
+                    continue;
+                }
+
+                int code = response.code();
+                lastErrorCode = "HTTP_" + code;
+                String snippet = readErrorSnippet(response.errorBody());
+                logWarn("Model " + model + " failed: " + lastErrorCode + (snippet.isEmpty() ? "" : " -> " + snippet));
+
+                if (code == 401 || code == 403) {
+                    return Result.error(lastErrorCode, null);
+                }
+                if (!shouldRetryHttpCode(code)) {
+                    return Result.error(lastErrorCode, null);
+                }
+            } catch (Exception e) {
+                lastErrorCode = "NETWORK_ERROR";
+                lastException = e;
+                logWarn("Model " + model + " threw exception: " + e.getClass().getSimpleName() + ": " + e.getMessage());
+            }
+        }
+
+        return Result.error(lastErrorCode, lastException);
+    }
+
+    private static boolean shouldRetryHttpCode(int code) {
+        return code == 400 || code == 404 || code == 429 || code >= 500;
+    }
+
+    private static String readErrorSnippet(ResponseBody errorBody) {
+        if (errorBody == null) {
+            return "";
+        }
         try {
-            GeminiRequest request = new GeminiRequest(systemInstruction, history, userMessage);
-            Response<GeminiResponse> response = geminiApi
-                    .generateContent(BuildConfig.GEMINI_API_KEY.trim(), request)
-                    .execute();
-            if (!response.isSuccessful() || response.body() == null) {
-                return Result.error("HTTP_" + response.code(), null);
+            String raw = errorBody.string();
+            if (raw == null) {
+                return "";
             }
-            String text = response.body().firstText();
-            if (text == null || text.trim().isEmpty()) {
-                return Result.error("EMPTY_RESPONSE", null);
-            }
-            return Result.success(text.trim());
-        } catch (Exception e) {
-            return Result.error("NETWORK_ERROR", e);
+            String compact = raw.replaceAll("\\s+", " ").trim();
+            return compact.length() > 240 ? compact.substring(0, 240) + "..." : compact;
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
+    private static void logWarn(String message) {
+        try {
+            Log.w(TAG, message);
+        } catch (Throwable ignored) {
+            // Safe no-op in pure JVM unit tests where android.util.Log is not mocked.
         }
     }
 }

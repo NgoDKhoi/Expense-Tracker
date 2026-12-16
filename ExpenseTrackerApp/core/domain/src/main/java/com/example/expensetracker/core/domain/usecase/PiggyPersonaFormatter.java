@@ -2,6 +2,9 @@ package com.example.expensetracker.core.domain.usecase;
 
 import com.example.expensetracker.core.domain.model.AnomalyReason;
 import com.example.expensetracker.core.domain.model.AnomalyReport;
+import com.example.expensetracker.core.domain.model.LoanModel;
+import com.example.expensetracker.core.domain.model.LoanStatus;
+import com.example.expensetracker.core.domain.model.LoanType;
 import com.example.expensetracker.core.domain.model.PiggyTone;
 import com.example.expensetracker.core.domain.model.SpendingForecast;
 import com.example.expensetracker.core.domain.model.TransactionModel;
@@ -687,20 +690,145 @@ public class PiggyPersonaFormatter {
         switch (safeTone) {
             case SAVAGE_ROAST:
                 return pickNoRepeat("fallback_savage",
-                        "Khoản này hơi ngoài sổ sách rồi chủ tịch (hoặc mạng đang dỗi không gọi được Gemini). Hỏi tui về chi hôm nay, dự báo tháng, bất thường hay tâm sự chuyện ăn uống đi!",
+                        "Khoản này hơi ngoài sổ sách rồi chủ tịch (hoặc mạng đang dỗi không gọi được Gemini). Hỏi tui về chi hôm nay, dự báo tháng, bất thường, ký gửi hay tâm sự chuyện ăn uống đi!",
                         "Mạng đang tắt hoặc câu này lạ quá Heo chưa bắt sóng kịp, chủ tịch thử hỏi tui 'có nên mua 150k không' hay 'hôm nay tiêu bao nhiêu' nhé!"
                 );
             case FORMAL:
                 return pickNoRepeat("fallback_formal",
-                        "Câu hỏi này hiện chưa kết nối được Gemini Cloud hoặc nằm ngoài phạm vi tra cứu nhanh. Bạn có thể hỏi về chi tiêu hôm nay, dự báo cuối tháng, cảnh báo bất thường, số dư ví hoặc xin gợi ý ăn uống.",
-                        "Mình chưa nhận được phản hồi từ Gemini Cloud lúc này. Bạn có thể thử hỏi lại các mục tài chính hoặc gợi ý chi tiêu hàng ngày."
+                        "Hiện chưa kết nối được Gemini Cloud. Bạn vẫn có thể hỏi về chi tiêu hôm nay, dự báo cuối tháng, cảnh báo bất thường, số dư ví, ký gửi hoặc xin gợi ý mua sắm, ăn uống.",
+                        "Mình chưa nhận được phản hồi từ Gemini Cloud lúc này. Bạn có thể thử kiểm tra lại mạng hoặc hỏi các mục tài chính nhanh."
                 );
             case GENZ_PLAYFUL:
             default:
                 return pickNoRepeat("fallback_genz",
-                        "Hic câu này hơi khó lúc đang mất mạng (hoặc chưa bật Hybrid/Gemini) nè bồ ơi! Thử rủ Heo 'tối nay ăn gì', 'có nên mua 150k không' hoặc hỏi số liệu ví nha!",
-                        "Sóng mạng đi vắng rồi hay sao á bồ, Heo chưa nối được Gemini để chém sâu câu này. Nhưng hỏi chi hôm nay, dự báo cuối tháng hay tám chuyện ăn uống thì Heo cân tất nha!"
+                        "Câu này đang cần Gemini mà sóng mạng đi vắng mất rồi bồ ơi! Nhưng hỏi 'hôm nay tiêu bao nhiêu', 'ai đang nợ tui', 'có nên mua 150k không' hay 'tối nay ăn gì' thì Heo cân tức thì luôn!",
+                        "Heo chưa nối được Gemini để chém sâu câu này vì mạng hơi chập chờn. Hỏi Heo chi hôm nay, dự báo cuối tháng, ký gửi hay tám chuyện ăn uống thì không cần mạng vẫn cân tất nha!"
                 );
+        }
+    }
+
+    public String formatGeminiErrorFallback(PiggyTone tone, String errorCode) {
+        PiggyTone safeTone = safeTone(tone);
+        if ("GEMINI_NOT_CONFIGURED".equals(errorCode)) {
+            switch (safeTone) {
+                case SAVAGE_ROAST:
+                    return "Chủ tịch chưa dán GEMINI_API_KEY vào local.properties nên Heo chưa gọi được Gemini Cloud đâu! Điền key rồi build lại giúp tui, còn hỏi số liệu ví, ký gửi hay 'tiêu thêm 10k' thì tui xử offline cân tất!";
+                case FORMAL:
+                    return "Ứng dụng chưa được cấu hình GEMINI_API_KEY trong ExpenseTrackerApp/local.properties nên chưa thể gọi Gemini Cloud. Bạn vẫn có thể hỏi chi tiêu hôm nay, dự báo tháng, ký gửi, số dư ví hoặc cân nhắc mua sắm ngay lập tức.";
+                case GENZ_PLAYFUL:
+                default:
+                    return "Á à app này chưa dán GEMINI_API_KEY vào ExpenseTrackerApp/local.properties nè bồ! Dán key xong build lại là Heo tán gẫu không giới hạn; còn soi ví, ký gửi, 'tiêu thêm 10k' hay 'tối nay ăn gì' thì lúc nào cũng chạy ngon lành nha!";
+            }
+        }
+        if ("HTTP_401".equals(errorCode) || "HTTP_403".equals(errorCode)) {
+            switch (safeTone) {
+                case SAVAGE_ROAST:
+                    return "GEMINI_API_KEY đang bị từ chối quyền truy cập (" + errorCode + ") đó chủ tịch! Check lại key trên Google AI Studio giúp tui nha.";
+                case FORMAL:
+                    return "GEMINI_API_KEY không hợp lệ hoặc bị hạn chế quyền (" + errorCode + "). Bạn vui lòng kiểm tra lại key trong local.properties.";
+                case GENZ_PLAYFUL:
+                default:
+                    return "Hic GEMINI_API_KEY đang bị từ chối (" + errorCode + ") rồi bồ ơi, kiểm tra lại key giúp Heo với! Các câu hỏi số liệu & ví vẫn chạy bình thường nha.";
+            }
+        }
+        if ("HTTP_429".equals(errorCode)) {
+            switch (safeTone) {
+                case SAVAGE_ROAST:
+                    return "Gemini Cloud đang báo quá tải lượt gọi miễn phí (429) rồi đại gia, đợi xíu hỏi lại nha! Còn soi số liệu ví hay ký gửi thì hỏi tui luôn không cần chờ.";
+                case FORMAL:
+                    return "Gemini Cloud đang tạm giới hạn tần suất (HTTP 429). Vui lòng thử lại sau ít phút; các tính năng tra cứu số liệu và ký gửi nội bộ vẫn hoạt động bình thường.";
+                case GENZ_PLAYFUL:
+                default:
+                    return "Úi Gemini đang quá tải nhẹ (HTTP 429), bồ đợi tầm một phút nhắn lại nha! Trong lúc chờ cứ hỏi Heo số liệu hôm nay, ký gửi hoặc ăn gì tối nay nè.";
+            }
+        }
+        return formatOfflineFallback(safeTone);
+    }
+
+    public String formatLoansSummary(PiggyTone tone,
+                                     List<LoanModel> loans,
+                                     long nowMillis,
+                                     String symbol,
+                                     double vndPerUnit) {
+        PiggyTone safeTone = safeTone(tone);
+        double openLendTotal = 0.0;
+        int openLendCount = 0;
+        int overdueCount = 0;
+        double openBorrowTotal = 0.0;
+        int openBorrowCount = 0;
+        StringBuilder topNames = new StringBuilder();
+        int shownNames = 0;
+
+        if (loans != null) {
+            for (LoanModel loan : loans) {
+                if (loan == null || loan.isDeleted() || loan.getStatus() != LoanStatus.OPEN) {
+                    continue;
+                }
+                double remaining = loan.getRemainingAmount();
+                if (remaining <= 0.0) {
+                    continue;
+                }
+                boolean isLend = loan.getType() == LoanType.LEND;
+                if (isLend) {
+                    openLendCount++;
+                    openLendTotal += remaining;
+                    if (loan.isOverdue(nowMillis)) {
+                        overdueCount++;
+                    }
+                } else {
+                    openBorrowCount++;
+                    openBorrowTotal += remaining;
+                }
+                if (shownNames < 3) {
+                    if (shownNames > 0) {
+                        topNames.append(", ");
+                    }
+                    String name = (loan.getCounterpartyName() != null && !loan.getCounterpartyName().trim().isEmpty())
+                            ? loan.getCounterpartyName().trim()
+                            : "Bạn";
+                    topNames.append(name)
+                            .append(" (")
+                            .append(isLend ? "nợ bạn " : "bạn mượn ")
+                            .append(formatAmount(remaining, symbol, vndPerUnit));
+                    if (isLend && loan.isOverdue(nowMillis)) {
+                        topNames.append(" - quá hạn ").append(loan.getOverdueDays(nowMillis)).append(" ngày");
+                    }
+                    topNames.append(")");
+                    shownNames++;
+                }
+            }
+        }
+
+        if (openLendCount == 0 && openBorrowCount == 0) {
+            switch (safeTone) {
+                case SAVAGE_ROAST:
+                    return "Sổ Ký gửi đang sạch bong kin kít: không ai nợ chủ tịch đồng nào, và chủ tịch cũng chẳng nợ ai! Sống quá thanh thản.";
+                case FORMAL:
+                    return "Hiện bạn không có khoản Ký gửi (cho mượn hoặc đi mượn) nào đang mở.";
+                case GENZ_PLAYFUL:
+                default:
+                    return "Sổ Ký gửi đang trống trơn luôn bồ ơi: không ai nợ bồ mà bồ cũng chẳng nợ ai hết á!";
+            }
+        }
+
+        String lendStr = formatAmount(openLendTotal, symbol, vndPerUnit);
+        String borrowStr = formatAmount(openBorrowTotal, symbol, vndPerUnit);
+        String detailText = topNames.toString();
+
+        switch (safeTone) {
+            case SAVAGE_ROAST:
+                return "Soi sổ Ký gửi của chủ tịch nè: đang cho mượn " + lendStr + " (" + openLendCount
+                        + " khoản, quá hạn " + overdueCount + "), đang đi mượn " + borrowStr + " (" + openBorrowCount
+                        + " khoản). Nổi bật: " + detailText + " — lo gửi tín hiệu vũ trụ đòi sớm đi kẻo quên!";
+            case FORMAL:
+                return "Tổng hợp Ký gửi đang mở: Cho mượn " + lendStr + " (" + openLendCount
+                        + " khoản, " + overdueCount + " khoản quá hạn); Đang mượn " + borrowStr + " (" + openBorrowCount
+                        + " khoản). Chi tiết: " + detailText + ".";
+            case GENZ_PLAYFUL:
+            default:
+                return "Heo check sổ Ký gửi giúp bồ nè: đang cho mượn " + lendStr + " (" + openLendCount
+                        + " khoản, " + overdueCount + " quá hạn) và đang mượn " + borrowStr + " (" + openBorrowCount
+                        + " khoản). Cụ thể: " + detailText + "!";
         }
     }
 

@@ -1,11 +1,15 @@
 package com.example.expensetracker.core.network.ai;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -22,6 +26,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import okhttp3.MediaType;
+import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.Response;
 
@@ -37,7 +43,7 @@ public class GeminiChatRepositoryTest {
                 new ChatTurn(ChatTurn.ROLE_MODEL, "Nhớ uống nước nha.", 5L)
         );
 
-        GeminiRequest req = new GeminiRequest("System prompt", dirtyHistory, "Chắc mua ly trà sữa");
+        GeminiRequest req = new GeminiRequest("System prompt", dirtyHistory, "Chắc mua ly trà sữa", true);
         List<Content> contents = req.contents;
 
         assertEquals(3, contents.size());
@@ -50,7 +56,12 @@ public class GeminiChatRepositoryTest {
 
         assertNotNull(req.generationConfig);
         assertEquals(GeminiRequest.DEFAULT_TEMPERATURE, req.generationConfig.temperature, 0.001f);
-        assertEquals(GeminiRequest.DEFAULT_MAX_OUTPUT_TOKENS, req.generationConfig.maxOutputTokens);
+        assertEquals(512, req.generationConfig.maxOutputTokens);
+        assertNotNull(req.generationConfig.thinkingConfig);
+        assertEquals(0, req.generationConfig.thinkingConfig.thinkingBudget);
+
+        GeminiRequest legacyReq = new GeminiRequest("System prompt", dirtyHistory, "Chắc mua ly trà sữa", false);
+        assertNull(legacyReq.generationConfig.thinkingConfig);
     }
 
     @Test
@@ -73,26 +84,101 @@ public class GeminiChatRepositoryTest {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
-    public void sendConversation_buildsMultiTurnRequestWhenConfigured() throws Exception {
-        GeminiApi api = mock(GeminiApi.class);
-        Call<GeminiResponse> call = mock(Call.class);
-        when(api.generateContent(anyString(), any(GeminiRequest.class))).thenReturn(call);
-        when(call.execute()).thenReturn(Response.success(new GeminiResponse()));
+    public void firstText_skipsThinkingPartsAndJoinsValidParts() {
+        GeminiResponse response = new GeminiResponse();
+        GeminiResponse.Candidate candidate = new GeminiResponse.Candidate();
+        GeminiResponse.Content content = new GeminiResponse.Content();
 
-        GeminiChatRepositoryImpl repo = new GeminiChatRepositoryImpl(api);
-        List<ChatTurn> history = Arrays.asList(
-                new ChatTurn(ChatTurn.ROLE_USER, "Hi Heo", 1L),
-                new ChatTurn(ChatTurn.ROLE_MODEL, "Chào bồ nha", 2L)
+        GeminiResponse.Part thoughtPart = new GeminiResponse.Part();
+        thoughtPart.thought = Boolean.TRUE;
+        thoughtPart.text = "Internal chain of thought";
+
+        GeminiResponse.Part p1 = new GeminiResponse.Part();
+        p1.text = "Ví còn ";
+        GeminiResponse.Part p2 = new GeminiResponse.Part();
+        p2.text = "500k nha bồ!";
+
+        content.parts = Arrays.asList(thoughtPart, p1, p2);
+        candidate.content = content;
+        response.candidates = Arrays.asList(candidate);
+
+        assertEquals("Ví còn 500k nha bồ!", response.firstText());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void sendConversation_buildsMultiTurnRequestAndReturnsConfiguredErrorWhenEmptyKey() {
+        GeminiApi api = mock(GeminiApi.class);
+        GeminiChatRepositoryImpl emptyRepo = new GeminiChatRepositoryImpl(api, "", GeminiChatRepositoryImpl.DEFAULT_MODELS);
+        assertFalse(emptyRepo.isConfigured());
+        Result<String> res = emptyRepo.sendConversation("System", null, "Xin chào");
+        assertFalse(res.isSuccess());
+        assertEquals("GEMINI_NOT_CONFIGURED", res.getMessage());
+        verify(api, never()).generateContent(anyString(), anyString(), any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void sendConversation_fallsBackToSecondaryModelOn404And429() throws Exception {
+        GeminiApi api = mock(GeminiApi.class);
+        Call<GeminiResponse> call429 = mock(Call.class);
+        Call<GeminiResponse> callOk = mock(Call.class);
+
+        ResponseBody errBody = ResponseBody.create(MediaType.parse("application/json"), "{\"error\":\"quota\"}");
+        when(call429.execute()).thenReturn(Response.error(429, errBody));
+
+        GeminiResponse okResp = new GeminiResponse();
+        GeminiResponse.Candidate cand = new GeminiResponse.Candidate();
+        GeminiResponse.Content content = new GeminiResponse.Content();
+        GeminiResponse.Part part = new GeminiResponse.Part();
+        part.text = "Nay còn 50k nha bồ!";
+        content.parts = Arrays.asList(part);
+        cand.content = content;
+        okResp.candidates = Arrays.asList(cand);
+        when(callOk.execute()).thenReturn(Response.success(okResp));
+
+        when(api.generateContent(eq("gemini-2.5-flash"), eq("test-key"), any(GeminiRequest.class))).thenReturn(call429);
+        when(api.generateContent(eq("gemini-2.5-flash-lite"), eq("test-key"), any(GeminiRequest.class))).thenReturn(callOk);
+
+        GeminiChatRepositoryImpl repo = new GeminiChatRepositoryImpl(
+                api,
+                "test-key",
+                Arrays.asList("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash")
         );
 
-        Result<String> res = repo.sendConversation("Bạn thân tinh tế", history, "Mệt quá");
-        if (repo.isConfigured()) {
-            ArgumentCaptor<GeminiRequest> captor = ArgumentCaptor.forClass(GeminiRequest.class);
-            verify(api).generateContent(anyString(), captor.capture());
-            assertEquals(3, captor.getValue().contents.size());
-        } else {
-            assertEquals("GEMINI_NOT_CONFIGURED", res.getMessage());
-        }
+        Result<String> res = repo.sendConversation(
+                "Bạn thân tinh tế",
+                Arrays.asList(new ChatTurn(ChatTurn.ROLE_USER, "Hi", 1L), new ChatTurn(ChatTurn.ROLE_MODEL, "Chào", 2L)),
+                "Tui tiêu thêm 10k nha"
+        );
+
+        assertTrue(res.isSuccess());
+        assertEquals("Nay còn 50k nha bồ!", res.getData());
+
+        ArgumentCaptor<GeminiRequest> req25Captor = ArgumentCaptor.forClass(GeminiRequest.class);
+        verify(api).generateContent(eq("gemini-2.5-flash"), eq("test-key"), req25Captor.capture());
+        assertNotNull(req25Captor.getValue().generationConfig.thinkingConfig);
+        verify(api, never()).generateContent(eq("gemini-2.0-flash"), anyString(), any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void sendConversation_stopsImmediatelyOnUnauthorized403() throws Exception {
+        GeminiApi api = mock(GeminiApi.class);
+        Call<GeminiResponse> call403 = mock(Call.class);
+        ResponseBody errBody = ResponseBody.create(MediaType.parse("application/json"), "{\"error\":\"forbidden\"}");
+        when(call403.execute()).thenReturn(Response.error(403, errBody));
+        when(api.generateContent(eq("gemini-2.5-flash"), eq("bad-key"), any(GeminiRequest.class))).thenReturn(call403);
+
+        GeminiChatRepositoryImpl repo = new GeminiChatRepositoryImpl(
+                api,
+                "bad-key",
+                Arrays.asList("gemini-2.5-flash", "gemini-2.5-flash-lite")
+        );
+
+        Result<String> res = repo.sendConversation("Sys", null, "Alo");
+        assertFalse(res.isSuccess());
+        assertEquals("HTTP_403", res.getMessage());
+        verify(api, never()).generateContent(eq("gemini-2.5-flash-lite"), anyString(), any());
     }
 }

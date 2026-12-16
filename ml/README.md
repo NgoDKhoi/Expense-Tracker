@@ -7,13 +7,14 @@ Thư mục lưu trữ dataset, hai **Jupyter Notebook chuẩn 6 bước ML Engin
 ```text
 ml/
 ├── scripts/
-│   ├── build_intent_dataset_v2.py        # Bộ sinh Dataset Intent NLU v2 (3.063 câu sạch, group-split)
+│   ├── build_intent_dataset_v2.py        # Bộ sinh Dataset Intent NLU v2 (3.063 câu sạch, 9 intent)
+│   ├── build_intent_dataset_v3.py        # Bộ sinh Dataset Intent NLU v3 (6.045 câu thực chiến, 10 intent + QUERY_LOANS)
 │   ├── build_spending_dataset_v2.py      # Bộ sinh Dataset Spending Anomaly v2 (6.500 dòng + contextual)
 │   ├── sync_kaggle_artifacts.ps1         # Script 1 lệnh giải nén ZIP từ Kaggle & chạy Parity Tests
 │   └── run_usb_benchmark.ps1             # Script đo benchmark TFLite trên máy Android qua ADB
 ├── intent_nlu/
-│   ├── dataset_intent_vi.csv             # 3.063 câu tiếng Việt sạch (9 intent x 4 styles + group IDs)
-│   └── intent_training.ipynb             # Model 1: Multi-scale Conv1D (k=2, k=3) + Group Split + Hard Eval
+│   ├── dataset_intent_vi.csv             # 6.045 câu tiếng Việt sạch (10 intent x 5 styles + câu ngắn Messenger + hard-negatives)
+│   └── intent_training.ipynb             # Model 1: 3-Branch Multi-scale Conv1D (k=1,2,3) + Label Smoothing + Hard Unseen 100 câu
 ├── anomaly_autoencoder/
 │   ├── dataset_spending.csv              # 6.500 giao dịch (5.400 normal + point_extreme + contextual_multivariate)
 │   └── anomaly_training.ipynb            # Model 2: Denoising Autoencoder (7->24->8->3->8->24->7) + XAI
@@ -28,8 +29,8 @@ ml/
 Hai notebook tự ưu tiên quét `/kaggle/input/**` trước nên **chạy offline 100%** khi gắn Kaggle Dataset, đồng thời tự nạp thêm dataset phụ (*UIT-VSFC* cho `OUT_OF_SCOPE` hoặc *Personal Finance / Daily Transactions* để đối chiếu phân phối) nếu bạn gắn thêm trên Kaggle.
 
 1. **Cập nhật Kaggle Dataset:**
-   - Upload 2 file v2 lên Kaggle Dataset (`expense-tracker-vietnamese-ml-datasets`):
-     - `ml/intent_nlu/dataset_intent_vi.csv`
+   - Sinh dữ liệu mới bằng `python ml/scripts/build_intent_dataset_v3.py` và upload 2 file lên Kaggle Dataset (`expense-tracker-vietnamese-ml-datasets`):
+     - `ml/intent_nlu/dataset_intent_vi.csv` (v3: `6,045` mẫu, `10` intents gồm `QUERY_LOANS`)
      - `ml/anomaly_autoencoder/dataset_spending.csv`
    - *(Tùy chọn)* Gắn thêm 1 dataset *UIT-VSFC* (cho Model 1) hoặc *Daily/Personal Finance* (cho Model 2) — notebook tự phát hiện ở `/kaggle/input/**`.
 2. **Import & Chạy từng Notebook:**

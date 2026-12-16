@@ -3,6 +3,7 @@ package com.example.expensetracker.core.ml;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 import com.google.gson.Gson;
 import com.google.gson.annotations.SerializedName;
@@ -39,9 +40,9 @@ public class VietnameseTextTokenizerTest {
     }
 
     @Test
-    public void tokenizerMatchesAllSevenKaggleParityVectorsExactly() {
+    public void tokenizerMatchesAllKaggleParityVectorsExactly() {
         assertNotNull(parityCases);
-        assertEquals(7, parityCases.size());
+        assertTrue("Expected at least 7 parity cases", parityCases.size() >= 7);
 
         for (ParityCase tc : parityCases) {
             assertEquals("Normalized mismatch for: " + tc.text, tc.normalizedText, tokenizer.normalize(tc.text));

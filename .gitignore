@@ -34,3 +34,7 @@ docs/
 keystore.properties
 *.aab
 mapping.txt
+
+# Python cache
+__pycache__/
+*.pyc

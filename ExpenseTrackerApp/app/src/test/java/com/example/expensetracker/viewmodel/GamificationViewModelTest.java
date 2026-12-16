@@ -405,21 +405,22 @@ public class GamificationViewModelTest {
 
     @Test
     public void sendChatMessage_usesGeminiReplyWhenConfiguredAndSuccessful() {
+        String openQuery = "Cuối tuần này ăn gì vừa ngon vừa tiết kiệm?";
         when(sendAiChatPromptUseCase.isConfigured()).thenReturn(true);
-        when(sendAiChatPromptUseCase.execute(anyString(), eq("Phân tích hôm nay")))
-                .thenReturn(Result.success("Heo thấy hôm nay bạn tiêu rất hợp lý!"));
-        when(sendAiChatPromptUseCase.executeConversation(anyString(), anyList(), eq("Phân tích hôm nay")))
-                .thenReturn(Result.success("Heo thấy hôm nay bạn tiêu rất hợp lý!"));
+        when(sendAiChatPromptUseCase.execute(anyString(), eq(openQuery)))
+                .thenReturn(Result.success("Làm tô bún thịt nướng vừa ngon vừa hợp ví bồ ơi!"));
+        when(sendAiChatPromptUseCase.executeConversation(anyString(), anyList(), eq(openQuery)))
+                .thenReturn(Result.success("Làm tô bún thịt nướng vừa ngon vừa hợp ví bồ ơi!"));
 
-        viewModel.sendChatMessage("Phân tích hôm nay");
+        viewModel.sendChatMessage(openQuery);
 
         List<ChatMessage> messages = viewModel.getChatMessages().getValue();
         assertNotNull(messages);
         assertEquals(3, messages.size());
         assertTrue(messages.get(1).isUser);
-        assertEquals("Phân tích hôm nay", messages.get(1).text);
+        assertEquals(openQuery, messages.get(1).text);
         assertFalse(messages.get(2).isUser);
-        assertEquals("Heo thấy hôm nay bạn tiêu rất hợp lý!", messages.get(2).text);
+        assertEquals("Làm tô bún thịt nướng vừa ngon vừa hợp ví bồ ơi!", messages.get(2).text);
         assertEquals(Boolean.FALSE, viewModel.getIsAiTyping().getValue());
     }
 
@@ -491,6 +492,10 @@ public class GamificationViewModelTest {
                 .thenReturn(Result.success(new IntentPrediction(
                         FinancialIntent.OUT_OF_SCOPE, 0.90f, 9L, new float[9]
                 )));
+        when(classifier.classify("Cuối tuần này nên cân đối tiền bạc thế nào?"))
+                .thenReturn(Result.success(new IntentPrediction(
+                        FinancialIntent.OUT_OF_SCOPE, 0.90f, 9L, new float[9]
+                )));
 
         IAnomalyDetector detector = mock(IAnomalyDetector.class);
         when(detector.getColdStartMinTransactions()).thenReturn(5);
@@ -511,12 +516,12 @@ public class GamificationViewModelTest {
         when(loansUseCase.execute()).thenReturn(loansLd);
 
         when(sendAiChatPromptUseCase.isConfigured()).thenReturn(true);
-        when(sendAiChatPromptUseCase.executeConversation(anyString(), anyList(), eq("Ai đang nợ tui chưa trả?")))
+        when(sendAiChatPromptUseCase.executeConversation(anyString(), anyList(), eq("Cuối tuần này nên cân đối tiền bạc thế nào?")))
                 .thenReturn(Result.success("Nguyễn Văn An đang nợ bạn 250,000đ nha!"));
 
         GamificationViewModel mlVm = buildMlViewModel(classifier, detector, loansUseCase);
 
-        // 1) Local NLU statistical query runs locally (<1ms) with NO Gemini call and NO sourceBadge
+        // 1) Local NLU statistical query & Loans fast-path run locally (<1ms) with NO Gemini call and NO sourceBadge
         mlVm.sendChatMessage("Hôm nay tiêu bao nhiêu rồi?");
         List<ChatMessage> msgs = mlVm.getChatMessages().getValue();
         assertNotNull(msgs);
@@ -524,8 +529,17 @@ public class GamificationViewModelTest {
         assertNull(localReply.sourceBadge);
         verify(sendAiChatPromptUseCase, never()).executeConversation(anyString(), anyList(), eq("Hôm nay tiêu bao nhiêu rồi?"));
 
-        // 2) Open / Loans query routes to Gemini Cloud with Loans summary in system prompt and NO sourceBadge
         mlVm.sendChatMessage("Ai đang nợ tui chưa trả?");
+        msgs = mlVm.getChatMessages().getValue();
+        assertNotNull(msgs);
+        ChatMessage localLoansReply = msgs.get(msgs.size() - 1);
+        assertTrue(localLoansReply.text.contains("Nguyễn Văn An"));
+        assertTrue(localLoansReply.text.contains("250,000"));
+        assertNull(localLoansReply.sourceBadge);
+        verify(sendAiChatPromptUseCase, never()).executeConversation(anyString(), anyList(), eq("Ai đang nợ tui chưa trả?"));
+
+        // 2) Open advice query routes to Gemini Cloud with Loans summary in system prompt and NO sourceBadge
+        mlVm.sendChatMessage("Cuối tuần này nên cân đối tiền bạc thế nào?");
         msgs = mlVm.getChatMessages().getValue();
         assertNotNull(msgs);
         ChatMessage cloudReply = msgs.get(msgs.size() - 1);
@@ -533,7 +547,7 @@ public class GamificationViewModelTest {
         assertNull(cloudReply.sourceBadge);
 
         ArgumentCaptor<String> promptCaptor = ArgumentCaptor.forClass(String.class);
-        verify(sendAiChatPromptUseCase).executeConversation(promptCaptor.capture(), anyList(), eq("Ai đang nợ tui chưa trả?"));
+        verify(sendAiChatPromptUseCase).executeConversation(promptCaptor.capture(), anyList(), eq("Cuối tuần này nên cân đối tiền bạc thế nào?"));
         assertTrue(promptCaptor.getValue().contains("Nguyễn Văn An"));
         assertTrue(promptCaptor.getValue().contains("250,000"));
     }

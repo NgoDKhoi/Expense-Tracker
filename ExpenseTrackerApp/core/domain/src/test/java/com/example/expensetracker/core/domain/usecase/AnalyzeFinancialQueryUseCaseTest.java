@@ -1,6 +1,7 @@
 package com.example.expensetracker.core.domain.usecase;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -115,15 +116,7 @@ public class AnalyzeFinancialQueryUseCaseTest {
     }
 
     @Test
-    public void outOfScopeAndLoanQuestionsCallCloudWithLoanContextAndFallbackOffline() {
-        when(intentClassifier.classify("Ai đang mượn tiền tôi?"))
-                .thenReturn(Result.success(new IntentPrediction(
-                        FinancialIntent.OUT_OF_SCOPE, 0.92f, 8L, new float[9]
-                )));
-        when(sendAiChatPromptUseCase.isConfigured()).thenReturn(true);
-        when(sendAiChatPromptUseCase.execute(anyString(), anyString()))
-                .thenReturn(Result.success("Lan đang mượn bạn 400,000 ₫ và đã quá hạn rồi đó!"));
-
+    public void loansQuestionRunsLocallyFastPathAndOpenCloudQuestionReceivesLoansContext() {
         LoanModel overdueLoan = new LoanModel();
         overdueLoan.setId(1L);
         overdueLoan.setType(LoanType.LEND);
@@ -133,8 +126,33 @@ public class AnalyzeFinancialQueryUseCaseTest {
         overdueLoan.setPaidAmount(100_000);
         overdueLoan.setDueDateMillis(nowMillis - 2 * 86_400_000L);
 
-        AiQueryResponse cloudRes = analyzeUseCase.execute(
+        // 1) Explicit loans query resolves locally via QUERY_LOANS even if 9-class TFLite returns OUT_OF_SCOPE
+        when(intentClassifier.classify("Ai đang mượn tiền tôi?"))
+                .thenReturn(Result.success(new IntentPrediction(
+                        FinancialIntent.OUT_OF_SCOPE, 0.92f, 8L, new float[9]
+                )));
+        AiQueryResponse localLoansRes = analyzeUseCase.execute(
                 baseBuilder("Ai đang mượn tiền tôi?")
+                        .loans(Collections.singletonList(overdueLoan))
+                        .build()
+        );
+        assertEquals(Source.LOCAL_TFLITE, localLoansRes.getSource());
+        assertEquals(FinancialIntent.QUERY_LOANS, localLoansRes.getIntent());
+        assertTrue(localLoansRes.getReplyText().contains("400,000 ₫"));
+        assertTrue(localLoansRes.getReplyText().contains("Lan"));
+        verify(sendAiChatPromptUseCase, never()).execute(anyString(), anyString());
+
+        // 2) Open-ended non-loan query goes to Gemini Cloud with live Loans context
+        when(intentClassifier.classify("Cuối tuần này nên cân đối ví thế nào?"))
+                .thenReturn(Result.success(new IntentPrediction(
+                        FinancialIntent.OUT_OF_SCOPE, 0.92f, 8L, new float[9]
+                )));
+        when(sendAiChatPromptUseCase.isConfigured()).thenReturn(true);
+        when(sendAiChatPromptUseCase.execute(anyString(), anyString()))
+                .thenReturn(Result.success("Lan đang mượn bạn 400,000 ₫ và đã quá hạn rồi đó, nhớ nhắc nhẹ nha!"));
+
+        AiQueryResponse cloudRes = analyzeUseCase.execute(
+                baseBuilder("Cuối tuần này nên cân đối ví thế nào?")
                         .loans(Collections.singletonList(overdueLoan))
                         .build()
         );
@@ -143,15 +161,47 @@ public class AnalyzeFinancialQueryUseCaseTest {
         verify(sendAiChatPromptUseCase).execute(sysPromptCaptor.capture(), anyString());
         assertTrue(sysPromptCaptor.getValue().contains("Lan: cho mượn 400,000 ₫ (quá hạn 2 ngày)"));
 
-        // Offline / unconfigured Gemini -> seamless Offline fallback
+        // 3) Unconfigured Gemini reports clear GEMINI_NOT_CONFIGURED message without stale mode wording
         when(sendAiChatPromptUseCase.isConfigured()).thenReturn(false);
-        AiQueryResponse offlineRes = analyzeUseCase.execute(
-                baseBuilder("Ai đang mượn tiền tôi?")
+        AiQueryResponse unconfiguredRes = analyzeUseCase.execute(
+                baseBuilder("Cuối tuần này nên cân đối ví thế nào?")
                         .tone(PiggyTone.SAVAGE_ROAST)
                         .build()
         );
-        assertEquals(Source.OFFLINE_FALLBACK, offlineRes.getSource());
-        assertTrue(offlineRes.getReplyText().contains("chủ tịch"));
+        assertEquals(Source.OFFLINE_FALLBACK, unconfiguredRes.getSource());
+        assertTrue(unconfiguredRes.getReplyText().contains("GEMINI_API_KEY"));
+        assertFalse(unconfiguredRes.getReplyText().contains("chưa bật Hybrid"));
+
+        // 4) Rate-limited 429 reports specific rate-limit message
+        when(sendAiChatPromptUseCase.isConfigured()).thenReturn(true);
+        when(sendAiChatPromptUseCase.execute(anyString(), anyString()))
+                .thenReturn(Result.error("HTTP_429", null));
+        AiQueryResponse rateLimitedRes = analyzeUseCase.execute(
+                baseBuilder("Cuối tuần này nên cân đối ví thế nào?")
+                        .tone(PiggyTone.GENZ_PLAYFUL)
+                        .build()
+        );
+        assertEquals(Source.OFFLINE_FALLBACK, rateLimitedRes.getSource());
+        assertTrue(rateLimitedRes.getReplyText().contains("429"));
+    }
+
+    @Test
+    public void whatIfSpendingAndShortMessengerQueryWorkBothOnlineAndOffline() {
+        // Offline what-if "tui tiêu thêm 10k nha" when today already spent 110k >= 100k limit
+        when(sendAiChatPromptUseCase.isConfigured()).thenReturn(false);
+        AiQueryResponse whatIfOffline = analyzeUseCase.execute(baseBuilder("tui tiêu thêm 10k nha").build());
+        assertEquals(Source.OFFLINE_COMPANION, whatIfOffline.getSource());
+        assertTrue(whatIfOffline.getReplyText().contains("10,000 ₫"));
+
+        // Short Messenger query "nay hết bn" recovered by Short-Query Safety Net when TFLite hesitates
+        when(intentClassifier.classify("nay hết bn"))
+                .thenReturn(Result.success(new IntentPrediction(
+                        FinancialIntent.OUT_OF_SCOPE, 0.40f, 5L, new float[9]
+                )));
+        AiQueryResponse shortMetric = analyzeUseCase.execute(baseBuilder("nay hết bn").build());
+        assertEquals(Source.LOCAL_TFLITE, shortMetric.getSource());
+        assertEquals(FinancialIntent.QUERY_TODAY_SUMMARY, shortMetric.getIntent());
+        assertTrue(shortMetric.getReplyText().contains("110,000 ₫"));
     }
 
     @Test
