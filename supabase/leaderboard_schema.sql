@@ -14,6 +14,7 @@ create table if not exists public.leaderboard_profiles (
 create index if not exists leaderboard_profiles_streak_idx on public.leaderboard_profiles (streak_days desc, total_safe_days desc);
 
 alter table public.leaderboard_profiles enable row level security;
+revoke all on public.leaderboard_profiles from anon;
 
 drop policy if exists "leaderboard: read all authenticated" on public.leaderboard_profiles;
 drop policy if exists "leaderboard: insert own" on public.leaderboard_profiles;

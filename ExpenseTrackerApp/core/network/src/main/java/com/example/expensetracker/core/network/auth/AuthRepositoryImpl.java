@@ -57,16 +57,22 @@ public class AuthRepositoryImpl implements IAuthRepository {
     private final SupabaseAuthApi api;
     private final SharedPreferences prefs;
     private final LongSupplier clock;
+    private final TokenProtector tokenProtector;
 
     @Inject
     public AuthRepositoryImpl(Context context, SupabaseAuthApi api) {
-        this(context, api, System::currentTimeMillis);
+        this(context, api, System::currentTimeMillis, AesGcmTokenProtector.createDefault());
     }
 
     AuthRepositoryImpl(Context context, SupabaseAuthApi api, LongSupplier clock) {
+        this(context, api, clock, TokenProtector.NO_OP);
+    }
+
+    AuthRepositoryImpl(Context context, SupabaseAuthApi api, LongSupplier clock, TokenProtector tokenProtector) {
         this.api = api;
         this.prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         this.clock = clock;
+        this.tokenProtector = tokenProtector != null ? tokenProtector : TokenProtector.NO_OP;
     }
 
     @Override
@@ -133,7 +139,7 @@ public class AuthRepositoryImpl implements IAuthRepository {
 
     @Override
     public void signOut() {
-        String token = prefs.getString(KEY_ACCESS_TOKEN, null);
+        String token = tokenProtector.decrypt(prefs.getString(KEY_ACCESS_TOKEN, null));
         // Clear locally first so the user is signed out even when offline.
         prefs.edit().clear().apply();
         if (token == null || !isConfigured()) return;
@@ -155,9 +161,19 @@ public class AuthRepositoryImpl implements IAuthRepository {
     // synchronized: Supabase refresh tokens are single-use, so two parallel refreshes would sign the user out.
     @Override
     public synchronized Result<String> getValidAccessToken() {
-        String token = prefs.getString(KEY_ACCESS_TOKEN, null);
-        String refreshToken = prefs.getString(KEY_REFRESH_TOKEN, null);
-        if (token == null || refreshToken == null) return Result.success(null);
+        String rawToken = prefs.getString(KEY_ACCESS_TOKEN, null);
+        String rawRefreshToken = prefs.getString(KEY_REFRESH_TOKEN, null);
+        if (rawToken == null || rawRefreshToken == null) return Result.success(null);
+
+        String token = tokenProtector.decrypt(rawToken);
+        String refreshToken = tokenProtector.decrypt(rawRefreshToken);
+        if (token == null || refreshToken == null) {
+            // Decryption failed (corrupted or Keystore key invalidated): force clean sign-out.
+            prefs.edit().clear().apply();
+            return Result.success(null);
+        }
+        migrateLegacyPlaintextIfNeeded(rawToken, rawRefreshToken, token, refreshToken);
+
         long expiresAtMs = prefs.getLong(KEY_EXPIRES_AT, 0) * 1000;
         if (expiresAtMs - clock.getAsLong() > REFRESH_MARGIN_MS) return Result.success(token);
         try {
@@ -297,14 +313,30 @@ public class AuthRepositoryImpl implements IAuthRepository {
         return Result.error("Nhập mã xác nhận đã gửi tới " + email, new EmailNotConfirmedException(email));
     }
 
+    private void migrateLegacyPlaintextIfNeeded(String rawAccess, String rawRefresh,
+                                                String plainAccess, String plainRefresh) {
+        if (AesGcmTokenProtector.isEncrypted(rawAccess) && AesGcmTokenProtector.isEncrypted(rawRefresh)) {
+            return;
+        }
+        String encAccess = AesGcmTokenProtector.isEncrypted(rawAccess) ? rawAccess : tokenProtector.encrypt(plainAccess);
+        String encRefresh = AesGcmTokenProtector.isEncrypted(rawRefresh) ? rawRefresh : tokenProtector.encrypt(plainRefresh);
+        if ((encAccess != null && !encAccess.equals(rawAccess))
+                || (encRefresh != null && !encRefresh.equals(rawRefresh))) {
+            prefs.edit()
+                    .putString(KEY_ACCESS_TOKEN, encAccess)
+                    .putString(KEY_REFRESH_TOKEN, encRefresh)
+                    .apply();
+        }
+    }
+
     private UserModel saveSession(AuthResponse body) {
         AuthResponse.Metadata meta = body.user.userMetadata;
         String email = body.user.email != null ? body.user.email : "";
         String displayName = resolveDisplayName(meta, email);
         String username = resolveUsername(meta, email);
         prefs.edit()
-                .putString(KEY_ACCESS_TOKEN, body.accessToken)
-                .putString(KEY_REFRESH_TOKEN, body.refreshToken)
+                .putString(KEY_ACCESS_TOKEN, tokenProtector.encrypt(body.accessToken))
+                .putString(KEY_REFRESH_TOKEN, tokenProtector.encrypt(body.refreshToken))
                 .putLong(KEY_EXPIRES_AT, body.expiresAt)
                 .putString(KEY_USER_ID, body.user.id)
                 .putString(KEY_EMAIL, email)

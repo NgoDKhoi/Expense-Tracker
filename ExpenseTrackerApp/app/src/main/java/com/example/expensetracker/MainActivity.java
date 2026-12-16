@@ -373,12 +373,15 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void handleAuthDeepLink(@Nullable Intent intent) {
-        if (intent == null) return;
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return;
         Uri data = intent.getData();
         if (data == null || !"expensetracker".equals(data.getScheme()) || !"auth-callback".equals(data.getHost())) {
             return;
         }
         String callbackUri = data.toString();
+        if (callbackUri.length() > 8192) {
+            return;
+        }
         intent.setData(null);
 
         Fragment existing = getSupportFragmentManager().findFragmentByTag(AuthFragment.TAG);

@@ -27,3 +27,10 @@ ThuyetTrinh/
 
 # Documentation
 docs/
+
+# Release signing & R8 mapping artifacts (never commit)
+*.jks
+*.keystore
+keystore.properties
+*.aab
+mapping.txt
