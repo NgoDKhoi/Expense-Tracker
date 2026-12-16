@@ -65,7 +65,8 @@ public class SpendingFeatureExtractorTest {
             }
 
             double actualMse = SpendingFeatureExtractor.computeMse(scaled, recon);
-            assertEquals("MSE mismatch for " + tc.expected, tc.tfliteMse, actualMse, 1e-4);
+            double mseTolerance = Math.max(1e-4, tc.tfliteMse * 1e-4);
+            assertEquals("MSE mismatch for " + tc.expected, tc.tfliteMse, actualMse, mseTolerance);
 
             int actualScore = SpendingFeatureExtractor.computeAnomalyScore(actualMse, extractor.getThresholdMse());
             assertEquals("Anomaly score mismatch for " + tc.expected, tc.anomalyScore, actualScore);

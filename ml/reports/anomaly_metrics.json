@@ -1,29 +1,52 @@
 {
   "runtime": "KAGGLE",
-  "dataset_origin": "KAGGLE_INPUT",
-  "dataset_sha256": "3f1ad083",
-  "dataset_total_after_dedup": 5615,
-  "train_normal": 3371,
-  "val_normal": 722,
-  "test_normal": 723,
-  "test_anomaly": 400,
-  "export_precision": "FP32",
-  "model_size_kb": 4.36,
-  "keras_vs_tflite_max_mse_diff": 2.289e-05,
-  "avg_latency_ms": 0.0043,
-  "p95_latency_ms": 0.0059,
-  "threshold_mse_p95": 0.418093,
+  "dataset_origin": "github_raw:https://raw.githubusercontent.com/NgoDKhoi/Expense-Tracker/main/ml/anomaly_autoencoder/dataset_spending.csv",
+  "dataset_sha256": "c97537bd87dbe752",
+  "external_finance_detected": false,
+  "dataset_total_after_dedup": 6475,
+  "train_normal": 3229,
+  "val_normal": 1077,
+  "test_normal": 1077,
+  "test_anomaly": 1092,
+  "export_precision": "FLOAT32",
+  "model_size_kb": 7.13,
+  "keras_vs_tflite_max_mse_diff": 1.24e-05,
+  "avg_latency_ms": 0.0019,
+  "p95_latency_ms": 0.0019,
+  "threshold_mse_p95": 0.208035,
+  "baseline_1d_max_zscore": {
+    "roc_auc": 0.95,
+    "precision": 0.9252,
+    "recall": 0.7253,
+    "f1": 0.8131
+  },
   "baseline_zscore": {
-    "roc_auc": 0.9988,
-    "precision": 0.9167,
-    "recall": 0.99,
-    "f1": 0.9519
+    "roc_auc": 0.9724,
+    "precision": 0.947,
+    "recall": 0.8013,
+    "f1": 0.8681
   },
   "autoencoder": {
-    "roc_auc": 0.9969,
-    "precision": 0.9145,
-    "recall": 0.99,
-    "f1": 0.9508,
-    "xai_reason_accuracy": 0.66
+    "roc_auc": 0.9995,
+    "precision": 0.9611,
+    "recall": 0.9954,
+    "f1": 0.978,
+    "xai_reason_accuracy": 0.6017
+  },
+  "contextual_multivariate_eval": {
+    "1d_max_zscore": {
+      "roc_auc": 0.9085,
+      "f1": 0.62
+    },
+    "l2_zscore": {
+      "roc_auc": 0.9495,
+      "f1": 0.7407
+    },
+    "autoencoder": {
+      "roc_auc": 0.999,
+      "precision": 0.9308,
+      "recall": 0.9916,
+      "f1": 0.9603
+    }
   }
 }

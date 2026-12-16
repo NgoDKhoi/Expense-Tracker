@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "feature_names": [
     "log_amount",
     "ratio_to_category_mean",
@@ -10,32 +10,32 @@
     "same_day_tx_count_norm"
   ],
   "mean": [
-    4.84314442,
-    1.0282402,
-    0.4264603,
-    -0.32336092,
-    -0.24579456,
-    0.3426283,
-    0.1037081
+    4.866535,
+    0.988968,
+    0.289346,
+    -0.296569,
+    -0.237086,
+    0.347166,
+    0.117126
   ],
   "std": [
-    0.29940706,
-    0.28329888,
-    0.2734336,
-    0.68048102,
-    0.60989201,
-    0.47458839,
-    0.04884804
+    0.360323,
+    0.265866,
+    0.21926,
+    0.704793,
+    0.599254,
+    0.476069,
+    0.057935
   ],
-  "threshold_mse": 0.41809306,
+  "threshold_mse": 0.208035,
   "threshold_percentile": 95,
   "cold_start_min_transactions": 5,
   "prior_category_means": {
     "Food": 55000.0,
     "Drink": 38000.0,
     "Transport": 35000.0,
-    "Utilities": 180000.0,
     "Shopping": 220000.0,
+    "Utilities": 320000.0,
     "Entertainment": 120000.0,
     "Other": 80000.0,
     "_default": 80000.0
