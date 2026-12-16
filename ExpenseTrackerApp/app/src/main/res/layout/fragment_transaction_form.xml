@@ -9,65 +9,30 @@
     android:focusable="true"
     android:focusableInTouchMode="true">
 
-    <!-- Top Header: Soft Segmented Switch (Chi tiêu / Thu nhập) + Quick Wallet Selector -->
+    <!-- Top Header: Quick Wallet Pill + 4-Option Switch (Chi tiêu / Thu nhập / Cho mượn / Mượn) -->
     <LinearLayout
         android:id="@+id/ll_form_top_bar"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/spacing_l"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
+        android:orientation="vertical"
         android:paddingHorizontal="@dimen/spacing_m"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_segment_track"
-            android:orientation="horizontal"
-            android:padding="3dp">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_type_expense"
-                style="@style/Widget.ExpenseTracker.SegmentButton"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_weight="0"
-                android:minWidth="76dp"
-                android:minHeight="36dp"
-                android:paddingHorizontal="12dp"
-                android:text="@string/type_expense_label" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_type_income"
-                style="@style/Widget.ExpenseTracker.SegmentButton"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_weight="0"
-                android:minWidth="76dp"
-                android:minHeight="36dp"
-                android:paddingHorizontal="12dp"
-                android:text="@string/type_income_label" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
         <TextView
             android:id="@+id/tv_form_wallet_selector"
             android:layout_width="wrap_content"
-            android:layout_height="36dp"
+            android:layout_height="34dp"
+            android:layout_gravity="end"
             android:background="@drawable/bg_glass_pill"
             android:clickable="true"
             android:drawablePadding="6dp"
             android:ellipsize="end"
             android:focusable="true"
             android:gravity="center_vertical"
-            android:maxWidth="196dp"
+            android:maxWidth="240dp"
             android:paddingHorizontal="12dp"
             android:singleLine="true"
             android:textColor="@color/white"
@@ -75,6 +40,71 @@
             android:textStyle="bold"
             app:drawableStartCompat="@drawable/ic_wallet"
             app:drawableTint="@color/expense_orange" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_segment_track"
+            android:orientation="horizontal"
+            android:padding="3dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_type_expense"
+                style="@style/Widget.ExpenseTracker.SegmentButton"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:minWidth="0dp"
+                android:minHeight="36dp"
+                android:paddingHorizontal="4dp"
+                android:text="@string/type_expense_label"
+                android:textSize="12sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_type_income"
+                style="@style/Widget.ExpenseTracker.SegmentButton"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:minWidth="0dp"
+                android:minHeight="36dp"
+                android:paddingHorizontal="4dp"
+                android:text="@string/type_income_label"
+                android:textSize="12sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_type_lend"
+                style="@style/Widget.ExpenseTracker.SegmentButton"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:minWidth="0dp"
+                android:minHeight="36dp"
+                android:paddingHorizontal="4dp"
+                android:text="@string/type_lend_label"
+                android:textSize="12sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_type_borrow"
+                style="@style/Widget.ExpenseTracker.SegmentButton"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:minWidth="0dp"
+                android:minHeight="36dp"
+                android:paddingHorizontal="4dp"
+                android:text="@string/type_borrow_label"
+                android:textSize="12sp" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- Locket Square Photo Container with Bottom Gradient Scrim & Hero Amount Pill -->
@@ -241,6 +271,55 @@
                 app:singleLine="true"
                 app:singleSelection="true" />
         </HorizontalScrollView>
+
+        <!-- Loan fields row shown instead of Categories when LEND or BORROW is active -->
+        <LinearLayout
+            android:id="@+id/ll_loan_fields"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_s"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <EditText
+                android:id="@+id/et_loan_counterparty"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_pill"
+                android:gravity="center_vertical|start"
+                android:hint="@string/hint_loan_counterparty"
+                android:imeOptions="actionDone"
+                android:inputType="textPersonName|textCapWords"
+                android:maxLines="1"
+                android:paddingHorizontal="16dp"
+                android:singleLine="true"
+                android:textColor="@color/white"
+                android:textColorHint="@color/text_hint"
+                android:textSize="13sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_loan_due_date"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginStart="@dimen/spacing_s"
+                android:backgroundTint="@color/surface_glass"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="0dp"
+                android:text="@string/label_due_date_optional"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                app:cornerRadius="@dimen/radius_pill"
+                app:icon="@drawable/ic_calendar"
+                app:iconGravity="textStart"
+                app:iconSize="16dp"
+                app:iconTint="#00BCD4"
+                app:strokeColor="@color/surface_glass_stroke"
+                app:strokeWidth="1dp" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- Post-capture action bar with translucent circular side buttons -->

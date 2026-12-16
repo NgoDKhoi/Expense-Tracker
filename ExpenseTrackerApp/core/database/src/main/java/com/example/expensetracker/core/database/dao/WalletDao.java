@@ -14,8 +14,14 @@ import java.util.List;
 
 @Dao
 public interface WalletDao {
-    String WITH_BALANCE = "SELECT w.*, w.initialBalance + COALESCE((SELECT SUM(CASE WHEN t.type = 'INCOME' THEN t.amount ELSE -t.amount END)"
-            + " FROM transactions t WHERE t.walletId = w.id AND t.deleted = 0), 0) AS balance FROM wallet_table w";
+    String WITH_BALANCE = "SELECT w.*, w.initialBalance"
+            + " + COALESCE((SELECT SUM(CASE WHEN t.type = 'INCOME' THEN t.amount ELSE -t.amount END)"
+            + " FROM transactions t WHERE t.walletId = w.id AND t.deleted = 0), 0)"
+            + " + COALESCE((SELECT SUM(CASE WHEN l.type = 'BORROW'"
+            + " THEN (CASE WHEN l.amount > l.paidAmount THEN l.amount - l.paidAmount ELSE 0 END)"
+            + " ELSE -(CASE WHEN l.amount > l.paidAmount THEN l.amount - l.paidAmount ELSE 0 END) END)"
+            + " FROM loans l WHERE l.walletId = w.id AND l.deleted = 0 AND l.status = 'OPEN'), 0)"
+            + " AS balance FROM wallet_table w";
 
     @Insert
     void insertWallet(WalletEntity wallet);
@@ -35,11 +41,15 @@ public interface WalletDao {
     @Query("UPDATE transactions SET deleted = 1, updatedAt = :now, syncStatus = 'PENDING' WHERE walletId = :walletId AND deleted = 0")
     void softDeleteTransactionsOfWallet(long walletId, long now);
 
-    /** Deletes the wallet together with its transactions, so totals stay consistent. */
+    @Query("UPDATE loans SET deleted = 1, updatedAt = :now, syncStatus = 'PENDING' WHERE walletId = :walletId AND deleted = 0")
+    void softDeleteLoansOfWallet(long walletId, long now);
+
+    /** Deletes the wallet together with its transactions and loans, so totals stay consistent. */
     @Transaction
     default void deleteWallet(long id, long now) {
         softDeleteWallet(id, now);
         softDeleteTransactionsOfWallet(id, now);
+        softDeleteLoansOfWallet(id, now);
     }
 
     // --- sync ---

@@ -3,15 +3,19 @@
     <item
         android:id="@+id/nav_overview"
         android:icon="@android:drawable/ic_menu_sort_by_size"
-        android:title="Dashboard" />
+        android:title="@string/nav_home" />
     <item
         android:id="@+id/nav_wallets"
         android:icon="@drawable/ic_wallet"
-        android:title="Wallets" />
+        android:title="@string/nav_wallets" />
     <item
         android:id="@+id/nav_history"
         android:icon="@android:drawable/ic_menu_recent_history"
-        android:title="History" />
+        android:title="@string/nav_history" />
+    <item
+        android:id="@+id/nav_loans"
+        android:icon="@drawable/ic_loan_flight"
+        android:title="@string/nav_loans" />
     <item
         android:id="@+id/nav_ai"
         android:icon="@drawable/ic_trophy"

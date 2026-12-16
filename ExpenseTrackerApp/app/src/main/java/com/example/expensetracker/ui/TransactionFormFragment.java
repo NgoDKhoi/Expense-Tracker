@@ -39,6 +39,7 @@ import androidx.lifecycle.ViewModelProvider;
 import com.example.expensetracker.ExpenseTrackerApplication;
 import com.example.expensetracker.R;
 import com.example.expensetracker.core.domain.model.CategoryModel;
+import com.example.expensetracker.core.domain.model.LoanType;
 import com.example.expensetracker.core.domain.model.TransactionModel;
 import com.example.expensetracker.core.domain.model.WalletModel;
 import com.example.expensetracker.core.domain.usecase.DeleteCategoryUseCase;
@@ -140,10 +141,17 @@ public class TransactionFormFragment extends Fragment {
     private ImageButton btnRemoveReceiptPhoto;
     private MaterialButton btnTypeExpense;
     private MaterialButton btnTypeIncome;
+    private MaterialButton btnTypeLend;
+    private MaterialButton btnTypeBorrow;
     private TextView tvWalletSelector;
     private EditText etAmount;
     private EditText etNote;
+    private EditText etLoanCounterparty;
     private MaterialButton btnDate;
+    private MaterialButton btnLoanDueDate;
+    private View svCategories;
+    private View llLoanFields;
+    private long selectedDueDateMillis = 0L;
     private CaptureButtonView btnSave;
     private ChipGroup chipGroupCategories;
 
@@ -257,8 +265,14 @@ public class TransactionFormFragment extends Fragment {
         btnDate = view.findViewById(R.id.btn_date);
         btnTypeExpense = view.findViewById(R.id.btn_type_expense);
         btnTypeIncome = view.findViewById(R.id.btn_type_income);
+        btnTypeLend = view.findViewById(R.id.btn_type_lend);
+        btnTypeBorrow = view.findViewById(R.id.btn_type_borrow);
         tvWalletSelector = view.findViewById(R.id.tv_form_wallet_selector);
         chipGroupCategories = view.findViewById(R.id.chip_group_categories);
+        svCategories = view.findViewById(R.id.sv_categories);
+        llLoanFields = view.findViewById(R.id.ll_loan_fields);
+        etLoanCounterparty = view.findViewById(R.id.et_loan_counterparty);
+        btnLoanDueDate = view.findViewById(R.id.btn_loan_due_date);
         btnSave = view.findViewById(R.id.btn_save);
 
         updatePreviewAndTypeToggleStyles();
@@ -308,7 +322,12 @@ public class TransactionFormFragment extends Fragment {
 
         setupWalletSelector();
         setupDatePicker();
+        setupLoanDueDatePicker();
         setupTransactionTypeToggle();
+        if (editTransactionId > 0) {
+            if (btnTypeLend != null) btnTypeLend.setVisibility(View.GONE);
+            if (btnTypeBorrow != null) btnTypeBorrow.setVisibility(View.GONE);
+        }
         viewModel.getCategories("EXPENSE").observe(getViewLifecycleOwner(), cats ->
                 cachedExpenseCategories = cats != null ? cats : new ArrayList<>());
         viewModel.getCategories("INCOME").observe(getViewLifecycleOwner(), cats ->
@@ -457,6 +476,24 @@ public class TransactionFormFragment extends Fragment {
         }
 
         String note = etNote.getText().toString().trim();
+        if (isLoanMode()) {
+            if (etLoanCounterparty == null) return;
+            String counterparty = etLoanCounterparty.getText().toString().trim();
+            if (counterparty.isEmpty()) {
+                etLoanCounterparty.setError(getString(R.string.error_counterparty_required));
+                etLoanCounterparty.requestFocus();
+                return;
+            }
+            LoanType loanType = "BORROW".equalsIgnoreCase(currentTransactionType)
+                    ? LoanType.BORROW
+                    : LoanType.LEND;
+            viewModel.saveLoan(loanType, counterparty, amount, defaultWalletId,
+                    selectedDate.getTime(), selectedDueDateMillis, note, imageUri);
+            Toast.makeText(requireContext(), R.string.msg_loan_saved, Toast.LENGTH_SHORT).show();
+            requireActivity().getSupportFragmentManager().popBackStack();
+            return;
+        }
+
         if (editTransactionId > 0) {
             viewModel.updateExpense(editTransactionId, editTransactionUuid, amount, editTitle, selectedCategory,
                     imageUri, note, defaultWalletId, currentTransactionType, selectedDate);
@@ -492,6 +529,9 @@ public class TransactionFormFragment extends Fragment {
         }
         if (etNote != null) {
             etNote.clearFocus();
+        }
+        if (etLoanCounterparty != null) {
+            etLoanCounterparty.clearFocus();
         }
         View root = getView();
         if (root != null) {
@@ -558,9 +598,27 @@ public class TransactionFormFragment extends Fragment {
         }
     }
 
+    private boolean isLoanMode() {
+        return "LEND".equalsIgnoreCase(currentTransactionType)
+                || "BORROW".equalsIgnoreCase(currentTransactionType);
+    }
+
     private void updatePreviewAndTypeToggleStyles() {
         boolean isIncome = "INCOME".equalsIgnoreCase(currentTransactionType);
-        int activeColor = Color.parseColor(isIncome ? "#4CAF50" : "#FF5722");
+        boolean isLend = "LEND".equalsIgnoreCase(currentTransactionType);
+        boolean isBorrow = "BORROW".equalsIgnoreCase(currentTransactionType);
+        boolean isExpense = !isIncome && !isLend && !isBorrow;
+
+        int activeColor;
+        if (isIncome) {
+            activeColor = Color.parseColor("#4CAF50");
+        } else if (isLend) {
+            activeColor = Color.parseColor("#00BCD4");
+        } else if (isBorrow) {
+            activeColor = Color.parseColor("#FFB300");
+        } else {
+            activeColor = Color.parseColor("#FF5722");
+        }
 
         if (imageUri != null && !imageUri.trim().isEmpty()) {
             ivCapturedImage.setPadding(0, 0, 0, 0);
@@ -571,20 +629,22 @@ public class TransactionFormFragment extends Fragment {
             ivCapturedImage.setPadding(0, 0, 0, 0);
             ivCapturedImage.setImageTintList(null);
             ivCapturedImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            ivCapturedImage.setImageResource(isIncome
+            ivCapturedImage.setImageResource((isIncome || isBorrow)
                     ? R.drawable.bg_default_receipt_income
                     : R.drawable.bg_default_receipt_expense);
         }
 
-        if (btnTypeExpense != null && btnTypeIncome != null) {
-            int inactiveTextColor = Color.parseColor("#B0B0B0");
-            btnTypeExpense.setChecked(!isIncome);
-            btnTypeExpense.setBackgroundTintList(ColorStateList.valueOf(isIncome ? Color.TRANSPARENT : activeColor));
-            btnTypeExpense.setTextColor(isIncome ? inactiveTextColor : Color.WHITE);
+        styleTypeButton(btnTypeExpense, isExpense, activeColor);
+        styleTypeButton(btnTypeIncome, isIncome, activeColor);
+        styleTypeButton(btnTypeLend, isLend, activeColor);
+        styleTypeButton(btnTypeBorrow, isBorrow, activeColor);
 
-            btnTypeIncome.setChecked(isIncome);
-            btnTypeIncome.setBackgroundTintList(ColorStateList.valueOf(isIncome ? activeColor : Color.TRANSPARENT));
-            btnTypeIncome.setTextColor(isIncome ? Color.WHITE : inactiveTextColor);
+        boolean loanMode = isLend || isBorrow;
+        if (svCategories != null) {
+            svCategories.setVisibility(loanMode ? View.GONE : View.VISIBLE);
+        }
+        if (llLoanFields != null) {
+            llLoanFields.setVisibility(loanMode ? View.VISIBLE : View.GONE);
         }
 
         if (btnSave != null) {
@@ -594,6 +654,9 @@ public class TransactionFormFragment extends Fragment {
 
         if (btnDate != null) {
             btnDate.setIconTint(ColorStateList.valueOf(activeColor));
+        }
+        if (btnLoanDueDate != null) {
+            btnLoanDueDate.setIconTint(ColorStateList.valueOf(activeColor));
         }
 
         if (btnRemoveReceiptPhoto != null) {
@@ -606,9 +669,56 @@ public class TransactionFormFragment extends Fragment {
         }
     }
 
+    private static void styleTypeButton(@Nullable MaterialButton btn, boolean active, int activeColor) {
+        if (btn == null) return;
+        int inactiveTextColor = Color.parseColor("#B0B0B0");
+        btn.setChecked(active);
+        btn.setBackgroundTintList(ColorStateList.valueOf(active ? activeColor : Color.TRANSPARENT));
+        btn.setTextColor(active ? Color.WHITE : inactiveTextColor);
+    }
+
     private void setupTransactionTypeToggle() {
         btnTypeExpense.setOnClickListener(v -> switchTransactionType("EXPENSE"));
         btnTypeIncome.setOnClickListener(v -> switchTransactionType("INCOME"));
+        if (btnTypeLend != null) {
+            btnTypeLend.setOnClickListener(v -> switchTransactionType("LEND"));
+        }
+        if (btnTypeBorrow != null) {
+            btnTypeBorrow.setOnClickListener(v -> switchTransactionType("BORROW"));
+        }
+    }
+
+    private void setupLoanDueDatePicker() {
+        if (btnLoanDueDate == null) return;
+        updateLoanDueDateLabel();
+        btnLoanDueDate.setOnClickListener(v -> {
+            dismissKeyboard();
+            MaterialDatePicker<Long> datePicker = MaterialDatePicker.Builder.datePicker()
+                    .setTitleText(R.string.dialog_loan_due_title)
+                    .setSelection(selectedDueDateMillis > 0 ? selectedDueDateMillis : selectedDate.getTime())
+                    .build();
+            datePicker.addOnPositiveButtonClickListener(selection -> {
+                if (selection != null) {
+                    selectedDueDateMillis = selection;
+                    updateLoanDueDateLabel();
+                }
+            });
+            datePicker.show(getParentFragmentManager(), "LOAN_DUE_PICKER");
+        });
+        btnLoanDueDate.setOnLongClickListener(v -> {
+            selectedDueDateMillis = 0L;
+            updateLoanDueDateLabel();
+            return true;
+        });
+    }
+
+    private void updateLoanDueDateLabel() {
+        if (btnLoanDueDate == null) return;
+        if (selectedDueDateMillis > 0L) {
+            btnLoanDueDate.setText(dateFormat.format(new Date(selectedDueDateMillis)));
+        } else {
+            btnLoanDueDate.setText(R.string.label_due_date_optional);
+        }
     }
 
     private void switchTransactionType(String newType) {
@@ -617,7 +727,9 @@ public class TransactionFormFragment extends Fragment {
         }
         currentTransactionType = newType;
         updatePreviewAndTypeToggleStyles();
-        observeCategories();
+        if (!isLoanMode()) {
+            observeCategories();
+        }
     }
 
     private static Date dateWithOffset(int dayOffset) {
@@ -702,6 +814,7 @@ public class TransactionFormFragment extends Fragment {
     }
 
     private void observeCategories() {
+        if (isLoanMode()) return;
         viewModel.getCategories(currentTransactionType).observe(getViewLifecycleOwner(), categories -> {
             renderCategoryChips(categories);
         });

@@ -45,6 +45,8 @@ public class DashboardFragment extends Fragment {
                 selectedFragment = new WalletsFragment();
             } else if (itemId == R.id.nav_history) {
                 selectedFragment = new HistoryFragment();
+            } else if (itemId == R.id.nav_loans) {
+                selectedFragment = new LoansFragment();
             } else if (itemId == R.id.nav_ai) {
                 selectedFragment = new LeaderboardFragment();
             }

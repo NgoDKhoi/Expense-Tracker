@@ -2,6 +2,7 @@ package com.example.expensetracker.core.domain.repository;
 
 import com.example.expensetracker.core.domain.Result;
 import com.example.expensetracker.core.domain.model.CategoryModel;
+import com.example.expensetracker.core.domain.model.LoanModel;
 import com.example.expensetracker.core.domain.model.SyncPage;
 import com.example.expensetracker.core.domain.model.TransactionModel;
 import com.example.expensetracker.core.domain.model.WalletModel;
@@ -20,11 +21,15 @@ public interface ISyncRemote {
     Result<Void> pushCategories(String accessToken, List<CategoryModel> categories);
     /** Each transaction must have walletUuid set. */
     Result<Void> pushTransactions(String accessToken, List<TransactionModel> transactions);
+    /** Each loan must have walletUuid set. */
+    Result<Void> pushLoans(String accessToken, List<LoanModel> loans);
 
     Result<SyncPage<WalletModel>> pullWallets(String accessToken, long sinceMillis, int limit);
     Result<SyncPage<CategoryModel>> pullCategories(String accessToken, long sinceMillis, int limit);
     /** Pulled transactions carry walletUuid; walletId is left 0 for the caller to resolve. */
     Result<SyncPage<TransactionModel>> pullTransactions(String accessToken, long sinceMillis, int limit);
+    /** Pulled loans carry walletUuid; walletId is left 0 for the caller to resolve. */
+    Result<SyncPage<LoanModel>> pullLoans(String accessToken, long sinceMillis, int limit);
 
     /** Receipt photos in cloud storage. remotePath starts with the user's id. Upload overwrites. */
     Result<Void> uploadReceipt(String accessToken, String remotePath, File photo);

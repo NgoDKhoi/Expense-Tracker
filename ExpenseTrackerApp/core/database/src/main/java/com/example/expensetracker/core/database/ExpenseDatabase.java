@@ -13,22 +13,25 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.example.expensetracker.core.database.converter.Converters;
 import com.example.expensetracker.core.database.dao.CategoryDao;
+import com.example.expensetracker.core.database.dao.LoanDao;
 import com.example.expensetracker.core.database.dao.TransactionDao;
 import com.example.expensetracker.core.database.dao.WalletDao;
 import com.example.expensetracker.core.database.entity.CategoryEntity;
+import com.example.expensetracker.core.database.entity.LoanEntity;
 import com.example.expensetracker.core.database.entity.TransactionEntity;
 import com.example.expensetracker.core.database.entity.WalletEntity;
 
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
-@Database(entities = {TransactionEntity.class, WalletEntity.class, CategoryEntity.class}, version = 10, exportSchema = true)
+@Database(entities = {TransactionEntity.class, WalletEntity.class, CategoryEntity.class, LoanEntity.class}, version = 11, exportSchema = true)
 @TypeConverters({Converters.class})
 public abstract class ExpenseDatabase extends RoomDatabase {
 
     public abstract TransactionDao transactionDao();
     public abstract WalletDao walletDao();
     public abstract CategoryDao categoryDao();
+    public abstract LoanDao loanDao();
 
     private static volatile ExpenseDatabase INSTANCE;
 
@@ -119,13 +122,31 @@ public abstract class ExpenseDatabase extends RoomDatabase {
         }
     };
 
+    /** v11 adds the loans table for lend/borrow tracking synced via Supabase. */
+    public static final Migration MIGRATION_10_11 = new Migration(10, 11) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `loans` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,"
+                    + " `walletId` INTEGER NOT NULL, `type` TEXT, `counterpartyName` TEXT,"
+                    + " `amount` REAL NOT NULL, `paidAmount` REAL NOT NULL, `status` TEXT,"
+                    + " `dueDateMillis` INTEGER NOT NULL, `createdAtMillis` INTEGER NOT NULL,"
+                    + " `settledAtMillis` INTEGER NOT NULL, `note` TEXT, `imageUri` TEXT,"
+                    + " `reminderCount` INTEGER NOT NULL, `lastRemindedAtMillis` INTEGER NOT NULL,"
+                    + " `uuid` TEXT, `updatedAt` INTEGER NOT NULL DEFAULT 0,"
+                    + " `deleted` INTEGER NOT NULL DEFAULT 0, `syncStatus` TEXT)");
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_loans_uuid` ON `loans` (`uuid`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_loans_walletId` ON `loans` (`walletId`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_loans_status` ON `loans` (`status`)");
+        }
+    };
+
     public static ExpenseDatabase getInstance(Context context) {
         if (INSTANCE == null) {
             synchronized (ExpenseDatabase.class) {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                             ExpenseDatabase.class, "expense_database")
-                            .addMigrations(MIGRATION_8_9, MIGRATION_9_10)
+                            .addMigrations(MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                             // Versions before 8 never shipped to users, so wiping them is fine.
                             .fallbackToDestructiveMigrationFrom(1, 2, 3, 4, 5, 6, 7)
                             .addCallback(new Callback() {
@@ -155,6 +176,7 @@ public abstract class ExpenseDatabase extends RoomDatabase {
     public void clearAndSeedDefaults() {
         runInTransaction(() -> {
             SupportSQLiteDatabase db = getOpenHelper().getWritableDatabase();
+            db.execSQL("DELETE FROM loans");
             db.execSQL("DELETE FROM transactions");
             db.execSQL("DELETE FROM wallet_table");
             db.execSQL("DELETE FROM categories");

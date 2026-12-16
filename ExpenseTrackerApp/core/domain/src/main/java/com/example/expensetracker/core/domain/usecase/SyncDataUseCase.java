@@ -71,6 +71,10 @@ public class SyncDataUseCase {
             if (r.isSuccess()) r = push(t, Table.TRANSACTIONS, transactions, remote::pushTransactions,
                     m -> m.getUuid(), m -> m.getUpdatedAt());
         }
+        if (r.isSuccess()) {
+            r = push(t, Table.LOANS, local.getPendingLoans(), remote::pushLoans,
+                    m -> m.getUuid(), m -> m.getUpdatedAt());
+        }
         if (!r.isSuccess()) return r;
         local.purgeSyncedDeletes();
 
@@ -78,6 +82,8 @@ public class SyncDataUseCase {
         if (r.isSuccess()) r = pull(t, Table.CATEGORIES, remote::pullCategories, local::saveRemoteCategory,
                 m -> m.getUuid(), m -> m.getUpdatedAt());
         if (r.isSuccess()) r = pull(t, Table.TRANSACTIONS, remote::pullTransactions, local::saveRemoteTransaction,
+                m -> m.getUuid(), m -> m.getUpdatedAt());
+        if (r.isSuccess()) r = pull(t, Table.LOANS, remote::pullLoans, local::saveRemoteLoan,
                 m -> m.getUuid(), m -> m.getUpdatedAt());
         if (!r.isSuccess()) return r;
         local.purgeSyncedDeletes();

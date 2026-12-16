@@ -7,9 +7,12 @@ import android.util.Log;
 
 import com.example.expensetracker.core.database.ExpenseDatabase;
 import com.example.expensetracker.core.database.dao.CategoryDao;
+import com.example.expensetracker.core.database.dao.LoanDao;
 import com.example.expensetracker.core.database.dao.TransactionDao;
 import com.example.expensetracker.core.database.dao.WalletDao;
 import com.example.expensetracker.core.database.entity.CategoryEntity;
+import com.example.expensetracker.core.database.entity.LoanEntity;
+import com.example.expensetracker.core.database.entity.PendingLoan;
 import com.example.expensetracker.core.database.entity.PendingTransaction;
 import com.example.expensetracker.core.database.entity.SyncStatus;
 import com.example.expensetracker.core.database.entity.SyncableEntity;
@@ -17,6 +20,7 @@ import com.example.expensetracker.core.database.entity.TransactionEntity;
 import com.example.expensetracker.core.database.entity.WalletEntity;
 import com.example.expensetracker.core.database.mapper.EntityMapper;
 import com.example.expensetracker.core.domain.model.CategoryModel;
+import com.example.expensetracker.core.domain.model.LoanModel;
 import com.example.expensetracker.core.domain.model.TransactionModel;
 import com.example.expensetracker.core.domain.model.WalletModel;
 import com.example.expensetracker.core.domain.repository.ISyncLocal;
@@ -44,6 +48,7 @@ public class SyncLocalImpl implements ISyncLocal {
     private final WalletDao walletDao;
     private final CategoryDao categoryDao;
     private final TransactionDao transactionDao;
+    private final LoanDao loanDao;
     private final SharedPreferences prefs;
 
     @Inject
@@ -53,6 +58,7 @@ public class SyncLocalImpl implements ISyncLocal {
         this.walletDao = db.walletDao();
         this.categoryDao = db.categoryDao();
         this.transactionDao = db.transactionDao();
+        this.loanDao = db.loanDao();
         this.prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
@@ -80,11 +86,23 @@ public class SyncLocalImpl implements ISyncLocal {
     }
 
     @Override
+    public List<LoanModel> getPendingLoans() {
+        List<LoanModel> out = new ArrayList<>();
+        for (PendingLoan p : loanDao.getPendingWithWalletUuid()) {
+            LoanModel m = EntityMapper.toModel(p.getLoan());
+            m.setWalletUuid(p.getWalletUuid());
+            out.add(m);
+        }
+        return out;
+    }
+
+    @Override
     public void markSynced(Table table, String uuid, long updatedAt) {
         switch (table) {
             case WALLETS: walletDao.markSynced(uuid, updatedAt); break;
             case CATEGORIES: categoryDao.markSynced(uuid, updatedAt); break;
             case TRANSACTIONS: transactionDao.markSynced(uuid, updatedAt); break;
+            case LOANS: loanDao.markSynced(uuid, updatedAt); break;
         }
     }
 
@@ -94,6 +112,7 @@ public class SyncLocalImpl implements ISyncLocal {
         switch (table) {
             case WALLETS: row = walletDao.findByUuid(uuid); break;
             case CATEGORIES: row = categoryDao.findByUuid(uuid); break;
+            case LOANS: row = loanDao.findByUuid(uuid); break;
             default: row = transactionDao.findByUuid(uuid); break;
         }
         return row != null && row.getSyncStatus() == SyncStatus.PENDING ? row.getUpdatedAt() : null;
@@ -156,8 +175,30 @@ public class SyncLocalImpl implements ISyncLocal {
     }
 
     @Override
+    public void saveRemoteLoan(LoanModel loan) {
+        WalletEntity wallet = walletDao.findByUuid(loan.getWalletUuid());
+        if (wallet == null) {
+            Log.w(TAG, "Skipping loan " + loan.getUuid() + ": unknown wallet");
+            return;
+        }
+        LoanEntity e = EntityMapper.toEntity(loan);
+        e.setWalletId(wallet.getId());
+        e.setSyncStatus(SyncStatus.SYNCED);
+        LoanEntity existing = loanDao.findByUuid(loan.getUuid());
+        if (existing == null) {
+            e.setId(0);
+            loanDao.insert(e);
+        } else {
+            e.setId(existing.getId());
+            e.setImageUri(existing.getImageUri());
+            loanDao.update(e);
+        }
+    }
+
+    @Override
     public void purgeSyncedDeletes() {
         db.runInTransaction(() -> {
+            loanDao.purgeSyncedDeletes();
             transactionDao.purgeSyncedDeletes();
             categoryDao.purgeSyncedDeletes();
             walletDao.purgeSyncedDeletes();
@@ -181,7 +222,10 @@ public class SyncLocalImpl implements ISyncLocal {
 
     @Override
     public int countPendingChanges() {
-        return walletDao.countPendingChanges() + categoryDao.countPendingChanges() + transactionDao.countPendingChanges();
+        return walletDao.countPendingChanges()
+                + categoryDao.countPendingChanges()
+                + transactionDao.countPendingChanges()
+                + loanDao.countPendingChanges();
     }
 
     @Override

@@ -6,6 +6,7 @@ import com.example.expensetracker.viewmodel.AddTransactionViewModel;
 import com.example.expensetracker.viewmodel.AuthViewModel;
 import com.example.expensetracker.viewmodel.GamificationViewModel;
 import com.example.expensetracker.viewmodel.HomeViewModel;
+import com.example.expensetracker.viewmodel.LoansViewModel;
 import dagger.Binds;
 import dagger.Module;
 import dagger.multibindings.IntoMap;
@@ -32,6 +33,11 @@ public abstract class ViewModelModule {
     @IntoMap
     @ViewModelKey(GamificationViewModel.class)
     abstract ViewModel bindGamificationViewModel(GamificationViewModel viewModel);
+
+    @Binds
+    @IntoMap
+    @ViewModelKey(LoansViewModel.class)
+    abstract ViewModel bindLoansViewModel(LoansViewModel viewModel);
 
     @Binds
     abstract ViewModelProvider.Factory bindViewModelFactory(DaggerViewModelFactory factory);

@@ -17,6 +17,8 @@ import static org.mockito.Mockito.when;
 
 import com.example.expensetracker.core.domain.Result;
 import com.example.expensetracker.core.domain.model.CategoryModel;
+import com.example.expensetracker.core.domain.model.LoanModel;
+import com.example.expensetracker.core.domain.model.LoanType;
 import com.example.expensetracker.core.domain.model.SyncPage;
 import com.example.expensetracker.core.domain.model.TransactionModel;
 import com.example.expensetracker.core.domain.model.UserModel;
@@ -52,12 +54,15 @@ public class SyncDataUseCaseTest {
         when(local.getPendingWallets()).thenReturn(new ArrayList<>());
         when(local.getPendingCategories()).thenReturn(new ArrayList<>());
         when(local.getPendingTransactions()).thenReturn(new ArrayList<>());
+        when(local.getPendingLoans()).thenReturn(new ArrayList<>());
         when(remote.pushWallets(anyString(), any())).thenReturn(Result.success(null));
         when(remote.pushCategories(anyString(), any())).thenReturn(Result.success(null));
         when(remote.pushTransactions(anyString(), any())).thenReturn(Result.success(null));
+        when(remote.pushLoans(anyString(), any())).thenReturn(Result.success(null));
         when(remote.pullWallets(anyString(), anyLong(), anyInt())).thenReturn(page(Collections.emptyList(), 0));
         when(remote.pullCategories(anyString(), anyLong(), anyInt())).thenReturn(page(Collections.emptyList(), 0));
         when(remote.pullTransactions(anyString(), anyLong(), anyInt())).thenReturn(page(Collections.emptyList(), 0));
+        when(remote.pullLoans(anyString(), anyLong(), anyInt())).thenReturn(page(Collections.emptyList(), 0));
     }
 
     private static <T> Result<SyncPage<T>> page(List<T> rows, long max) {
@@ -272,5 +277,31 @@ public class SyncDataUseCaseTest {
         assertFalse(sync.execute().isSuccess());
         verify(remote, never()).pullTransactions(anyString(), anyLong(), anyInt());
         verify(local, never()).saveRemoteCategory(any(CategoryModel.class));
+    }
+
+    @Test
+    public void loans_pushAndPullWithOtherTables() {
+        LoanModel pendingLoan = new LoanModel();
+        pendingLoan.setUuid("l1");
+        pendingLoan.setWalletUuid("w1");
+        pendingLoan.setType(LoanType.LEND);
+        pendingLoan.setCounterpartyName("An");
+        pendingLoan.setAmount(100_000.0);
+        pendingLoan.setUpdatedAt(25L);
+        when(local.getPendingLoans()).thenReturn(List.of(pendingLoan));
+
+        LoanModel remoteLoan = new LoanModel();
+        remoteLoan.setUuid("l2");
+        remoteLoan.setWalletUuid("w1");
+        remoteLoan.setUpdatedAt(30L);
+        when(remote.pullLoans("tok", 0L, SyncDataUseCase.PAGE_SIZE))
+                .thenReturn(page(List.of(remoteLoan), 3000L));
+
+        assertTrue(sync.execute().isSuccess());
+
+        verify(remote).pushLoans("tok", List.of(pendingLoan));
+        verify(local).markSynced(Table.LOANS, "l1", 25L);
+        verify(local).saveRemoteLoan(remoteLoan);
+        verify(local).setCursor(Table.LOANS, 3000L);
     }
 }

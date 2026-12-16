@@ -2,6 +2,7 @@ package com.example.expensetracker.core.database.mapper;
 
 import com.example.expensetracker.core.database.entity.CategoryEntity;
 import com.example.expensetracker.core.database.entity.CategoryTotal;
+import com.example.expensetracker.core.database.entity.LoanEntity;
 import com.example.expensetracker.core.database.entity.TransactionEntity;
 import com.example.expensetracker.core.database.entity.SyncStatus;
 import com.example.expensetracker.core.database.entity.TransactionType;
@@ -9,6 +10,9 @@ import com.example.expensetracker.core.database.entity.WalletEntity;
 import com.example.expensetracker.core.database.entity.WalletWithBalance;
 import com.example.expensetracker.core.domain.model.CategoryModel;
 import com.example.expensetracker.core.domain.model.CategoryTotalModel;
+import com.example.expensetracker.core.domain.model.LoanModel;
+import com.example.expensetracker.core.domain.model.LoanStatus;
+import com.example.expensetracker.core.domain.model.LoanType;
 import com.example.expensetracker.core.domain.model.TransactionModel;
 import com.example.expensetracker.core.domain.model.WalletModel;
 
@@ -171,6 +175,61 @@ public class EntityMapper {
         if (entities == null) return null;
         List<CategoryModel> models = new ArrayList<>();
         for (CategoryEntity entity : entities) {
+            models.add(toModel(entity));
+        }
+        return models;
+    }
+
+    public static LoanModel toModel(LoanEntity entity) {
+        if (entity == null) return null;
+        LoanModel model = new LoanModel();
+        model.setId(entity.getId());
+        model.setUuid(entity.getUuid());
+        model.setUpdatedAt(entity.getUpdatedAt());
+        model.setDeleted(entity.isDeleted());
+        model.setWalletId(entity.getWalletId());
+        model.setType(LoanType.fromString(entity.getType()));
+        model.setCounterpartyName(entity.getCounterpartyName());
+        model.setAmount(entity.getAmount());
+        model.setPaidAmount(entity.getPaidAmount());
+        model.setStatus(LoanStatus.fromString(entity.getStatus()));
+        model.setDueDateMillis(entity.getDueDateMillis());
+        model.setCreatedAtMillis(entity.getCreatedAtMillis());
+        model.setSettledAtMillis(entity.getSettledAtMillis());
+        model.setNote(entity.getNote());
+        model.setImageUri(entity.getImageUri());
+        model.setReminderCount(entity.getReminderCount());
+        model.setLastRemindedAtMillis(entity.getLastRemindedAtMillis());
+        return model;
+    }
+
+    public static LoanEntity toEntity(LoanModel model) {
+        if (model == null) return null;
+        LoanEntity entity = new LoanEntity();
+        entity.setId(model.getId());
+        entity.setUuid(model.getUuid());
+        entity.setUpdatedAt(model.getUpdatedAt());
+        entity.setDeleted(model.isDeleted());
+        entity.setWalletId(model.getWalletId());
+        entity.setType(model.getType().key());
+        entity.setCounterpartyName(model.getCounterpartyName());
+        entity.setAmount(model.getAmount());
+        entity.setPaidAmount(model.getPaidAmount());
+        entity.setStatus(model.getStatus().key());
+        entity.setDueDateMillis(model.getDueDateMillis());
+        entity.setCreatedAtMillis(model.getCreatedAtMillis());
+        entity.setSettledAtMillis(model.getSettledAtMillis());
+        entity.setNote(model.getNote());
+        entity.setImageUri(model.getImageUri());
+        entity.setReminderCount(model.getReminderCount());
+        entity.setLastRemindedAtMillis(model.getLastRemindedAtMillis());
+        return entity;
+    }
+
+    public static List<LoanModel> toLoanModelList(List<LoanEntity> entities) {
+        if (entities == null) return null;
+        List<LoanModel> models = new ArrayList<>();
+        for (LoanEntity entity : entities) {
             models.add(toModel(entity));
         }
         return models;

@@ -10,8 +10,10 @@ import androidx.room.Room;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.example.expensetracker.core.database.dao.LoanDao;
 import com.example.expensetracker.core.database.dao.TransactionDao;
 import com.example.expensetracker.core.database.dao.WalletDao;
+import com.example.expensetracker.core.database.entity.LoanEntity;
 import com.example.expensetracker.core.database.entity.TransactionEntity;
 import com.example.expensetracker.core.database.entity.TransactionType;
 import com.example.expensetracker.core.database.entity.WalletEntity;
@@ -28,6 +30,7 @@ public class BalanceDaoTest {
     private ExpenseDatabase db;
     private WalletDao walletDao;
     private TransactionDao transactionDao;
+    private LoanDao loanDao;
 
     @Before
     public void setup() {
@@ -36,6 +39,7 @@ public class BalanceDaoTest {
                 .build();
         walletDao = db.walletDao();
         transactionDao = db.transactionDao();
+        loanDao = db.loanDao();
     }
 
     @After
@@ -103,5 +107,45 @@ public class BalanceDaoTest {
             assertEquals("PENDING", c.getString(1));
             assertEquals(5, c.getLong(2));
         }
+    }
+
+    @Test
+    public void balance_reflectsOpenPartialAndSettledLoans() {
+        long w = addWallet(1_000_000.0);
+
+        LoanEntity lend = new LoanEntity();
+        lend.setWalletId(w);
+        lend.setType("LEND");
+        lend.setCounterpartyName("Minh");
+        lend.setAmount(300_000.0);
+        lend.setPaidAmount(0.0);
+        lend.setStatus("OPEN");
+        lend.markDirty();
+        long lendId = loanDao.insert(lend);
+        assertEquals(700_000.0, balance(w), 0.001);
+
+        // Partial repayment of 100k brings 100k back into the wallet
+        lend.setId(lendId);
+        lend.setPaidAmount(100_000.0);
+        loanDao.update(lend);
+        assertEquals(800_000.0, balance(w), 0.001);
+
+        // Borrow 200k increases wallet cash
+        LoanEntity borrow = new LoanEntity();
+        borrow.setWalletId(w);
+        borrow.setType("BORROW");
+        borrow.setCounterpartyName("Lan");
+        borrow.setAmount(200_000.0);
+        borrow.setPaidAmount(0.0);
+        borrow.setStatus("OPEN");
+        borrow.markDirty();
+        loanDao.insert(borrow);
+        assertEquals(1_000_000.0, balance(w), 0.001);
+
+        // Settling lend restores full remaining 200k -> 1,200,000
+        lend.setPaidAmount(300_000.0);
+        lend.setStatus("SETTLED");
+        loanDao.update(lend);
+        assertEquals(1_200_000.0, balance(w), 0.001);
     }
 }

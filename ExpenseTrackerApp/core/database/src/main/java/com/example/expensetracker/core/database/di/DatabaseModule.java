@@ -3,6 +3,7 @@ package com.example.expensetracker.core.database.di;
 import android.content.Context;
 import com.example.expensetracker.core.database.ExpenseDatabase;
 import com.example.expensetracker.core.database.dao.CategoryDao;
+import com.example.expensetracker.core.database.dao.LoanDao;
 import com.example.expensetracker.core.database.dao.TransactionDao;
 import com.example.expensetracker.core.database.dao.WalletDao;
 import dagger.Module;
@@ -31,5 +32,10 @@ public class DatabaseModule {
     @Provides
     CategoryDao provideCategoryDao(ExpenseDatabase database) {
         return database.categoryDao();
+    }
+
+    @Provides
+    LoanDao provideLoanDao(ExpenseDatabase database) {
+        return database.loanDao();
     }
 }

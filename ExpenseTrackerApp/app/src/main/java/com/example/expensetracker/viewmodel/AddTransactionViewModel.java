@@ -7,6 +7,9 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.example.expensetracker.core.domain.model.CategoryModel;
+import com.example.expensetracker.core.domain.model.LoanModel;
+import com.example.expensetracker.core.domain.model.LoanStatus;
+import com.example.expensetracker.core.domain.model.LoanType;
 import com.example.expensetracker.core.domain.model.TransactionModel;
 import com.example.expensetracker.core.domain.model.WalletModel;
 import com.example.expensetracker.core.domain.usecase.AddCategoryUseCase;
@@ -14,6 +17,7 @@ import com.example.expensetracker.core.domain.usecase.AddTransactionUseCase;
 import com.example.expensetracker.core.domain.usecase.DeleteCategoryUseCase;
 import com.example.expensetracker.core.domain.usecase.GetAllWalletsUseCase;
 import com.example.expensetracker.core.domain.usecase.GetCategoriesUseCase;
+import com.example.expensetracker.core.domain.usecase.InsertLoanUseCase;
 import com.example.expensetracker.core.domain.usecase.UpdateTransactionUseCase;
 
 import java.util.Date;
@@ -94,8 +98,16 @@ public class AddTransactionViewModel extends ViewModel {
         }
     }
 
+    private static final Pattern LEND_VOICE_PATTERN = Pattern.compile(
+            "(?<![\\p{L}\\p{N}])(?:cho\\s+(?:[^\\s,]+\\s+){0,2}(?:mượn|vay)|lend)(?![\\p{L}\\p{N}])"
+    );
+    private static final Pattern BORROW_VOICE_PATTERN = Pattern.compile(
+            "(?<![\\p{L}\\p{N}])(?:đi\\s+mượn|mượn|vay|borrow)(?![\\p{L}\\p{N}])"
+    );
+
     private final AddTransactionUseCase addTransactionUseCase;
     private final UpdateTransactionUseCase updateTransactionUseCase;
+    private final InsertLoanUseCase insertLoanUseCase;
     private final GetAllWalletsUseCase getAllWalletsUseCase;
     private final GetCategoriesUseCase getCategoriesUseCase;
     private final AddCategoryUseCase addCategoryUseCase;
@@ -106,6 +118,7 @@ public class AddTransactionViewModel extends ViewModel {
     public AddTransactionViewModel(
             AddTransactionUseCase addTransactionUseCase,
             UpdateTransactionUseCase updateTransactionUseCase,
+            InsertLoanUseCase insertLoanUseCase,
             GetAllWalletsUseCase getAllWalletsUseCase,
             GetCategoriesUseCase getCategoriesUseCase,
             AddCategoryUseCase addCategoryUseCase,
@@ -115,11 +128,23 @@ public class AddTransactionViewModel extends ViewModel {
 
         this.addTransactionUseCase = addTransactionUseCase;
         this.updateTransactionUseCase = updateTransactionUseCase;
+        this.insertLoanUseCase = insertLoanUseCase;
         this.getAllWalletsUseCase = getAllWalletsUseCase;
         this.getCategoriesUseCase = getCategoriesUseCase;
         this.addCategoryUseCase = addCategoryUseCase;
         this.deleteCategoryUseCase = deleteCategoryUseCase;
         this.wallets = getAllWalletsUseCase.execute();
+    }
+
+    public AddTransactionViewModel(
+            AddTransactionUseCase addTransactionUseCase,
+            UpdateTransactionUseCase updateTransactionUseCase,
+            GetAllWalletsUseCase getAllWalletsUseCase,
+            GetCategoriesUseCase getCategoriesUseCase,
+            AddCategoryUseCase addCategoryUseCase,
+            DeleteCategoryUseCase deleteCategoryUseCase) {
+        this(addTransactionUseCase, updateTransactionUseCase, null, getAllWalletsUseCase,
+                getCategoriesUseCase, addCategoryUseCase, deleteCategoryUseCase);
     }
 
     public LiveData<List<WalletModel>> getWallets() {
@@ -185,6 +210,29 @@ public class AddTransactionViewModel extends ViewModel {
         updateTransactionUseCase.execute(record);
     }
 
+    public void saveLoan(LoanType type,
+                         String counterpartyName,
+                         double amount,
+                         long walletId,
+                         long createdAtMillis,
+                         long dueDateMillis,
+                         String note,
+                         String imageUri) {
+        if (insertLoanUseCase == null) return;
+        LoanModel loan = new LoanModel();
+        loan.setType(type != null ? type : LoanType.LEND);
+        loan.setCounterpartyName(counterpartyName != null ? counterpartyName.trim() : "");
+        loan.setAmount(amount);
+        loan.setPaidAmount(0.0);
+        loan.setWalletId(walletId);
+        loan.setCreatedAtMillis(createdAtMillis > 0 ? createdAtMillis : System.currentTimeMillis());
+        loan.setDueDateMillis(Math.max(0L, dueDateMillis));
+        loan.setStatus(LoanStatus.OPEN);
+        loan.setNote(note);
+        loan.setImageUri(imageUri);
+        insertLoanUseCase.execute(loan);
+    }
+
     /**
      * Parses a natural-language expense/income utterance (Vietnamese or English) into structured fields.
      */
@@ -206,6 +254,12 @@ public class AddTransactionViewModel extends ViewModel {
     }
 
     private static String detectTransactionType(String lower) {
+        if (LEND_VOICE_PATTERN.matcher(lower).find()) {
+            return "LEND";
+        }
+        if (BORROW_VOICE_PATTERN.matcher(lower).find()) {
+            return "BORROW";
+        }
         int incomeIdx = firstKeywordIndex(lower, INCOME_KEYWORDS);
         if (incomeIdx == Integer.MAX_VALUE) {
             return "EXPENSE";

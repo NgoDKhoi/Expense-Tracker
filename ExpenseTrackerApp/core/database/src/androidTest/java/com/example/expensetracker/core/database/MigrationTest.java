@@ -109,4 +109,25 @@ public class MigrationTest {
             assertEquals("SYNCED", c.getString(3)); // deleted: no point uploading
         }
     }
+
+    @Test
+    public void migrate10To11_createsLoansTableAndPreservesExistingData() throws Exception {
+        try (SupportSQLiteDatabase db = helper.createDatabase(DB, 10)) {
+            db.execSQL("INSERT INTO wallet_table (id, name, initialBalance, colorHex, iconName, uuid, updatedAt, deleted, syncStatus)"
+                    + " VALUES (1, 'Cash', 500000, '#FF5722', 'wallet', 'w-1', 1000, 0, 'SYNCED')");
+        }
+
+        SupportSQLiteDatabase db = helper.runMigrationsAndValidate(
+                DB, 11, true, ExpenseDatabase.MIGRATION_10_11
+        );
+
+        db.execSQL("INSERT INTO loans (walletId, type, counterpartyName, amount, paidAmount, status,"
+                + " dueDateMillis, createdAtMillis, settledAtMillis, reminderCount, lastRemindedAtMillis, uuid, updatedAt, deleted, syncStatus)"
+                + " VALUES (1, 'LEND', 'Minh', 200000, 0, 'OPEN', 0, 1000, 0, 0, 0, 'loan-1', 1000, 0, 'PENDING')");
+
+        try (Cursor c = db.query(WalletDao.WITH_BALANCE + " WHERE w.id = 1")) {
+            assertTrue(c.moveToFirst());
+            assertEquals(300000.0, c.getDouble(c.getColumnIndexOrThrow("balance")), 0.001);
+        }
+    }
 }

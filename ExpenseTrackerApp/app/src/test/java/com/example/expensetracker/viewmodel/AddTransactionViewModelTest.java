@@ -192,4 +192,15 @@ public class AddTransactionViewModelTest {
         assertEquals("EXPENSE", updated.getType());
         assertEquals(customDate, updated.getTimestamp());
     }
+
+    @Test
+    public void parseVoiceInput_detectsLendAndBorrowModes() {
+        ParsedVoiceExpense lend = AddTransactionViewModel.parseVoiceInput("Cho Minh mượn 200k hôm nay", null);
+        assertEquals(200_000.0, lend.amount, 0.01);
+        assertEquals("LEND", lend.type);
+
+        ParsedVoiceExpense borrow = AddTransactionViewModel.parseVoiceInput("Mượn Lan 500k", null);
+        assertEquals(500_000.0, borrow.amount, 0.01);
+        assertEquals("BORROW", borrow.type);
+    }
 }

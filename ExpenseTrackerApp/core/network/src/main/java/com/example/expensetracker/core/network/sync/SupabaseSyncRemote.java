@@ -2,12 +2,16 @@ package com.example.expensetracker.core.network.sync;
 
 import com.example.expensetracker.core.domain.Result;
 import com.example.expensetracker.core.domain.model.CategoryModel;
+import com.example.expensetracker.core.domain.model.LoanModel;
+import com.example.expensetracker.core.domain.model.LoanStatus;
+import com.example.expensetracker.core.domain.model.LoanType;
 import com.example.expensetracker.core.domain.model.SyncPage;
 import com.example.expensetracker.core.domain.model.TransactionModel;
 import com.example.expensetracker.core.domain.model.WalletModel;
 import com.example.expensetracker.core.domain.repository.ISyncRemote;
 import com.example.expensetracker.core.network.auth.AuthErrorMapper;
 import com.example.expensetracker.core.network.sync.dto.CategoryRow;
+import com.example.expensetracker.core.network.sync.dto.LoanRow;
 import com.example.expensetracker.core.network.sync.dto.TransactionRow;
 import com.example.expensetracker.core.network.sync.dto.WalletRow;
 
@@ -60,6 +64,12 @@ public class SupabaseSyncRemote implements ISyncRemote {
     }
 
     @Override
+    public Result<Void> pushLoans(String accessToken, List<LoanModel> loans) {
+        if (loans.isEmpty()) return Result.success(null);
+        return execute(api.upsertLoans(bearer(accessToken), map(loans, SupabaseSyncRemote::toRow)));
+    }
+
+    @Override
     public Result<SyncPage<WalletModel>> pullWallets(String accessToken, long sinceMillis, int limit) {
         return pull(api.pullWallets(bearer(accessToken), after(sinceMillis), limit), r -> r.syncedAt, SupabaseSyncRemote::toModel);
     }
@@ -72,6 +82,11 @@ public class SupabaseSyncRemote implements ISyncRemote {
     @Override
     public Result<SyncPage<TransactionModel>> pullTransactions(String accessToken, long sinceMillis, int limit) {
         return pull(api.pullTransactions(bearer(accessToken), after(sinceMillis), limit), r -> r.syncedAt, SupabaseSyncRemote::toModel);
+    }
+
+    @Override
+    public Result<SyncPage<LoanModel>> pullLoans(String accessToken, long sinceMillis, int limit) {
+        return pull(api.pullLoans(bearer(accessToken), after(sinceMillis), limit), r -> r.syncedAt, SupabaseSyncRemote::toModel);
     }
 
     private static <R, M> Result<SyncPage<M>> pull(Call<List<R>> call, Function<R, String> syncedAt, Function<R, M> toModel) {
@@ -201,6 +216,46 @@ public class SupabaseSyncRemote implements ISyncRemote {
         m.setUpdatedAt(r.updatedAt);
         m.setDeleted(r.deleted);
         m.setImagePath(r.imagePath);
+        return m;
+    }
+
+    static LoanRow toRow(LoanModel m) {
+        LoanRow r = new LoanRow();
+        r.id = m.getUuid();
+        r.walletId = m.getWalletUuid();
+        r.type = m.getType().key();
+        r.counterpartyName = m.getCounterpartyName();
+        r.amount = m.getAmount();
+        r.paidAmount = m.getPaidAmount();
+        r.status = m.getStatus().key();
+        r.dueDateMillis = m.getDueDateMillis();
+        r.createdAtMillis = m.getCreatedAtMillis();
+        r.settledAtMillis = m.getSettledAtMillis();
+        r.note = m.getNote();
+        r.reminderCount = m.getReminderCount();
+        r.lastRemindedAtMillis = m.getLastRemindedAtMillis();
+        r.updatedAt = m.getUpdatedAt();
+        r.deleted = m.isDeleted();
+        return r;
+    }
+
+    static LoanModel toModel(LoanRow r) {
+        LoanModel m = new LoanModel();
+        m.setUuid(r.id);
+        m.setWalletUuid(r.walletId);
+        m.setType(LoanType.fromString(r.type));
+        m.setCounterpartyName(r.counterpartyName);
+        m.setAmount(r.amount);
+        m.setPaidAmount(r.paidAmount);
+        m.setStatus(LoanStatus.fromString(r.status));
+        m.setDueDateMillis(r.dueDateMillis);
+        m.setCreatedAtMillis(r.createdAtMillis);
+        m.setSettledAtMillis(r.settledAtMillis);
+        m.setNote(r.note);
+        m.setReminderCount(r.reminderCount);
+        m.setLastRemindedAtMillis(r.lastRemindedAtMillis);
+        m.setUpdatedAt(r.updatedAt);
+        m.setDeleted(r.deleted);
         return m;
     }
 

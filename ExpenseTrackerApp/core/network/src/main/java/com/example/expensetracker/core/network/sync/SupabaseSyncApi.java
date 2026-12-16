@@ -2,6 +2,7 @@ package com.example.expensetracker.core.network.sync;
 
 import com.example.expensetracker.core.network.sync.dto.CategoryRow;
 import com.example.expensetracker.core.network.sync.dto.LeaderboardRow;
+import com.example.expensetracker.core.network.sync.dto.LoanRow;
 import com.example.expensetracker.core.network.sync.dto.TransactionRow;
 import com.example.expensetracker.core.network.sync.dto.WalletRow;
 
@@ -41,6 +42,10 @@ public interface SupabaseSyncApi {
     @POST("rest/v1/transactions?on_conflict=user_id,id&columns=id,wallet_id,amount,type,category,title,note,occurred_at,updated_at,deleted,image_path")
     Call<Void> upsertTransactions(@Header("Authorization") String bearer, @Body List<TransactionRow> rows);
 
+    @Headers(UPSERT)
+    @POST("rest/v1/loans?on_conflict=user_id,id&columns=id,wallet_id,type,counterparty_name,amount,paid_amount,status,due_date_millis,created_at_millis,settled_at_millis,note,reminder_count,last_reminded_at_millis,updated_at,deleted")
+    Call<Void> upsertLoans(@Header("Authorization") String bearer, @Body List<LoanRow> rows);
+
     @GET("rest/v1/wallets?order=synced_at.asc")
     Call<List<WalletRow>> pullWallets(@Header("Authorization") String bearer, @Query("synced_at") String synced, @Query("limit") int limit);
 
@@ -49,6 +54,9 @@ public interface SupabaseSyncApi {
 
     @GET("rest/v1/transactions?order=synced_at.asc")
     Call<List<TransactionRow>> pullTransactions(@Header("Authorization") String bearer, @Query("synced_at") String synced, @Query("limit") int limit);
+
+    @GET("rest/v1/loans?order=synced_at.asc")
+    Call<List<LoanRow>> pullLoans(@Header("Authorization") String bearer, @Query("synced_at") String synced, @Query("limit") int limit);
 
     @Headers(UPSERT)
     @POST("rest/v1/leaderboard_profiles?on_conflict=user_id&columns=display_name,username,streak_days,total_safe_days,stage")

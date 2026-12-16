@@ -20,6 +20,7 @@
         android:background="@color/surface_dark"
         app:itemIconTint="@color/nav_item_color_state"
         app:itemTextColor="@color/nav_item_color_state"
+        app:labelVisibilityMode="labeled"
         app:menu="@menu/dashboard_nav_menu" />
 
 </RelativeLayout>
