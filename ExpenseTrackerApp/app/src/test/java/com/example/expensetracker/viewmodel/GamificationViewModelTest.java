@@ -16,6 +16,9 @@ import com.example.expensetracker.core.domain.model.FriendshipModel;
 import com.example.expensetracker.core.domain.model.FriendshipStatus;
 import com.example.expensetracker.core.domain.model.IntentPrediction;
 import com.example.expensetracker.core.domain.model.LeaderboardProfileModel;
+import com.example.expensetracker.core.domain.model.LoanModel;
+import com.example.expensetracker.core.domain.model.LoanStatus;
+import com.example.expensetracker.core.domain.model.LoanType;
 import com.example.expensetracker.core.domain.model.PiggyTone;
 import com.example.expensetracker.core.domain.model.TransactionModel;
 import com.example.expensetracker.core.domain.model.UserModel;
@@ -28,6 +31,7 @@ import com.example.expensetracker.core.domain.repository.ILeaderboardRepository;
 import com.example.expensetracker.core.domain.usecase.AnalyzeFinancialQueryUseCase;
 import com.example.expensetracker.core.domain.usecase.DetectSpendingAnomaliesUseCase;
 import com.example.expensetracker.core.domain.usecase.ForecastMonthlySpendingUseCase;
+import com.example.expensetracker.core.domain.usecase.GetAllLoansUseCase;
 import com.example.expensetracker.core.domain.usecase.GetAllTransactionsUseCase;
 import com.example.expensetracker.core.domain.usecase.GetAllWalletsUseCase;
 import com.example.expensetracker.core.domain.usecase.GetCategoriesUseCase;
@@ -40,7 +44,6 @@ import com.example.expensetracker.core.domain.usecase.SendAiChatPromptUseCase;
 import com.example.expensetracker.core.domain.usecase.SendFriendRequestUseCase;
 import com.example.expensetracker.util.ChatHistoryStore;
 import com.example.expensetracker.util.CurrencyFormatter;
-import com.example.expensetracker.viewmodel.GamificationViewModel.AiEngineMode;
 import com.example.expensetracker.viewmodel.GamificationViewModel.ChatMessage;
 import com.example.expensetracker.viewmodel.GamificationViewModel.EvolutionStage;
 import com.example.expensetracker.viewmodel.GamificationViewModel.FriendActionEvent;
@@ -54,6 +57,7 @@ import com.example.expensetracker.viewmodel.GamificationViewModel.RankingScope;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.util.Arrays;
 import java.util.Calendar;
@@ -67,6 +71,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -400,7 +405,6 @@ public class GamificationViewModelTest {
 
     @Test
     public void sendChatMessage_usesGeminiReplyWhenConfiguredAndSuccessful() {
-        viewModel.setAiEngineMode(AiEngineMode.CLOUD_GEMINI);
         when(sendAiChatPromptUseCase.isConfigured()).thenReturn(true);
         when(sendAiChatPromptUseCase.execute(anyString(), eq("Phân tích hôm nay")))
                 .thenReturn(Result.success("Heo thấy hôm nay bạn tiêu rất hợp lý!"));
@@ -456,18 +460,6 @@ public class GamificationViewModelTest {
     }
 
     @Test
-    public void aiEngineMode_defaultsToHybridAndPersistsSelection() {
-        assertEquals(AiEngineMode.HYBRID, viewModel.getAiEngineMode().getValue());
-
-        clearInvocations(editor);
-        viewModel.setAiEngineMode(AiEngineMode.LOCAL_ONLY);
-
-        assertEquals(AiEngineMode.LOCAL_ONLY, viewModel.getAiEngineMode().getValue());
-        verify(editor).putString(GamificationViewModel.KEY_AI_ENGINE_MODE, AiEngineMode.LOCAL_ONLY.name());
-        verify(editor).apply();
-    }
-
-    @Test
     public void piggyTone_persistsAndUpdatesSpeechBubbleWithPersonaFormatter() {
         IIntentClassifier classifier = mock(IIntentClassifier.class);
         IAnomalyDetector detector = mock(IAnomalyDetector.class);
@@ -488,14 +480,14 @@ public class GamificationViewModelTest {
     }
 
     @Test
-    public void sendChatMessage_usesLocalTfliteByDefaultAndCallsCloudOnlyWhenEnabled() {
+    public void sendChatMessage_unifiedHybridRoutesMetricsLocallyHidesBadgeAndIncludesLoansInCloudPrompt() {
         IIntentClassifier classifier = mock(IIntentClassifier.class);
         when(classifier.getConfidenceThreshold()).thenReturn(0.65f);
         when(classifier.classify("Hôm nay tiêu bao nhiêu rồi?"))
                 .thenReturn(Result.success(new IntentPrediction(
                         FinancialIntent.QUERY_TODAY_SUMMARY, 0.96f, 14L, new float[9]
                 )));
-        when(classifier.classify("Thời tiết hôm nay sao?"))
+        when(classifier.classify("Ai đang nợ tui chưa trả?"))
                 .thenReturn(Result.success(new IntentPrediction(
                         FinancialIntent.OUT_OF_SCOPE, 0.90f, 9L, new float[9]
                 )));
@@ -504,41 +496,46 @@ public class GamificationViewModelTest {
         when(detector.getColdStartMinTransactions()).thenReturn(5);
         when(detector.getPriorCategoryMean(anyString())).thenReturn(50_000.0);
 
+        GetAllLoansUseCase loansUseCase = mock(GetAllLoansUseCase.class);
+        MutableLiveData<List<LoanModel>> loansLd = new MutableLiveData<>();
+        LoanModel openLend = new LoanModel();
+        openLend.setUuid("loan-1");
+        openLend.setCounterpartyName("Nguyễn Văn An");
+        openLend.setAmount(250_000.0);
+        openLend.setType(LoanType.LEND);
+        openLend.setStatus(LoanStatus.OPEN);
+        openLend.setCreatedAtMillis(fixedNowMillis - 5 * 86_400_000L);
+        openLend.setDueDateMillis(fixedNowMillis + 2 * 86_400_000L);
+        openLend.setNote("Tiền cà phê");
+        loansLd.setValue(Collections.singletonList(openLend));
+        when(loansUseCase.execute()).thenReturn(loansLd);
+
         when(sendAiChatPromptUseCase.isConfigured()).thenReturn(true);
-        when(sendAiChatPromptUseCase.execute(anyString(), eq("Thời tiết hôm nay sao?")))
-                .thenReturn(Result.success("Ngoài trời nắng đẹp nha!"));
+        when(sendAiChatPromptUseCase.executeConversation(anyString(), anyList(), eq("Ai đang nợ tui chưa trả?")))
+                .thenReturn(Result.success("Nguyễn Văn An đang nợ bạn 250,000đ nha!"));
 
-        GamificationViewModel mlVm = buildMlViewModel(classifier, detector);
+        GamificationViewModel mlVm = buildMlViewModel(classifier, detector, loansUseCase);
 
-        // 1) Local NLU query under default LOCAL_ONLY mode
+        // 1) Local NLU statistical query runs locally (<1ms) with NO Gemini call and NO sourceBadge
         mlVm.sendChatMessage("Hôm nay tiêu bao nhiêu rồi?");
         List<ChatMessage> msgs = mlVm.getChatMessages().getValue();
         assertNotNull(msgs);
         ChatMessage localReply = msgs.get(msgs.size() - 1);
-        assertNotNull(localReply.sourceBadge);
-        assertTrue(localReply.sourceBadge.contains("⚡ Local TFLite"));
-        assertTrue(localReply.sourceBadge.contains("14ms"));
-        assertTrue(localReply.sourceBadge.contains("96%"));
+        assertNull(localReply.sourceBadge);
+        verify(sendAiChatPromptUseCase, never()).executeConversation(anyString(), anyList(), eq("Hôm nay tiêu bao nhiêu rồi?"));
 
-        // 2) Out-of-scope under explicit LOCAL_ONLY mode MUST NOT call Gemini even when configured!
-        mlVm.setAiEngineMode(AiEngineMode.LOCAL_ONLY);
-        mlVm.sendChatMessage("Thời tiết hôm nay sao?");
-        msgs = mlVm.getChatMessages().getValue();
-        assertNotNull(msgs);
-        assertEquals("🐷 Offline", msgs.get(msgs.size() - 1).sourceBadge);
-        verify(sendAiChatPromptUseCase, never()).execute(anyString(), anyString());
-
-        // 3) Switching AiEngineMode back to HYBRID / CLOUD_GEMINI enables Gemini Cloud
-        mlVm.setAiEngineMode(AiEngineMode.CLOUD_GEMINI);
-        when(sendAiChatPromptUseCase.executeConversation(anyString(), anyList(), eq("Thời tiết hôm nay sao?")))
-                .thenReturn(Result.success("Ngoài trời nắng đẹp nha!"));
-        mlVm.sendChatMessage("Thời tiết hôm nay sao?");
+        // 2) Open / Loans query routes to Gemini Cloud with Loans summary in system prompt and NO sourceBadge
+        mlVm.sendChatMessage("Ai đang nợ tui chưa trả?");
         msgs = mlVm.getChatMessages().getValue();
         assertNotNull(msgs);
         ChatMessage cloudReply = msgs.get(msgs.size() - 1);
-        assertEquals("Ngoài trời nắng đẹp nha!", cloudReply.text);
-        assertNotNull(cloudReply.sourceBadge);
-        assertTrue(cloudReply.sourceBadge.contains("💬 Heo Bạn Thân • Gemini"));
+        assertEquals("Nguyễn Văn An đang nợ bạn 250,000đ nha!", cloudReply.text);
+        assertNull(cloudReply.sourceBadge);
+
+        ArgumentCaptor<String> promptCaptor = ArgumentCaptor.forClass(String.class);
+        verify(sendAiChatPromptUseCase).executeConversation(promptCaptor.capture(), anyList(), eq("Ai đang nợ tui chưa trả?"));
+        assertTrue(promptCaptor.getValue().contains("Nguyễn Văn An"));
+        assertTrue(promptCaptor.getValue().contains("250,000"));
     }
 
     @Test
@@ -672,6 +669,14 @@ public class GamificationViewModelTest {
     }
 
     private GamificationViewModel buildMlViewModel(IIntentClassifier classifier, IAnomalyDetector detector) {
+        GetAllLoansUseCase loansUseCase = mock(GetAllLoansUseCase.class);
+        when(loansUseCase.execute()).thenReturn(new MutableLiveData<>(Collections.emptyList()));
+        return buildMlViewModel(classifier, detector, loansUseCase);
+    }
+
+    private GamificationViewModel buildMlViewModel(IIntentClassifier classifier,
+                                                   IAnomalyDetector detector,
+                                                   GetAllLoansUseCase loansUseCase) {
         GetAllWalletsUseCase walletsUseCase = mock(GetAllWalletsUseCase.class);
         GetCategoriesUseCase categoriesUseCase = mock(GetCategoriesUseCase.class);
         MutableLiveData<List<WalletModel>> walletsLd = new MutableLiveData<>();
@@ -693,6 +698,7 @@ public class GamificationViewModelTest {
                 leaderboardRepository,
                 walletsUseCase,
                 categoriesUseCase,
+                loansUseCase,
                 analyzeUseCase,
                 detectAnomalies,
                 forecastUseCase,

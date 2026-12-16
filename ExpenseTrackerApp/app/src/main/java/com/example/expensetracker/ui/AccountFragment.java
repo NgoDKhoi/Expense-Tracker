@@ -32,6 +32,7 @@ import com.example.expensetracker.ExpenseTrackerApplication;
 import com.example.expensetracker.MainActivity;
 import com.example.expensetracker.R;
 import com.example.expensetracker.core.domain.model.CategoryModel;
+import com.example.expensetracker.core.domain.model.PiggyTone;
 import com.example.expensetracker.core.domain.model.TransactionModel;
 import com.example.expensetracker.core.domain.model.UserModel;
 import com.example.expensetracker.core.domain.model.WalletModel;
@@ -40,7 +41,6 @@ import com.example.expensetracker.util.CsvExportHelper;
 import com.example.expensetracker.util.CurrencyFormatter;
 import com.example.expensetracker.viewmodel.AuthViewModel;
 import com.example.expensetracker.viewmodel.GamificationViewModel;
-import com.example.expensetracker.viewmodel.GamificationViewModel.AiEngineMode;
 import com.example.expensetracker.viewmodel.HomeViewModel;
 import com.example.expensetracker.widget.ReceiptWidgetProvider;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -149,7 +149,7 @@ public class AccountFragment extends BottomSheetDialogFragment {
         bindRow(R.id.row_daily_limit, R.drawable.ic_set_target, R.string.settings_row_daily_limit, v -> showDailyLimitDialog());
         bindRow(R.id.row_categories, R.drawable.ic_set_tag, R.string.settings_row_categories, v -> showManageCategoriesDialog());
         bindRow(R.id.row_export, R.drawable.ic_set_file, R.string.settings_row_export, v -> exportCsv());
-        bindRow(R.id.row_ai_engine, R.drawable.ic_chat, R.string.settings_row_ai_engine, v -> showAiEngineDialog());
+        bindRow(R.id.row_piggy_tone, R.drawable.ic_chat, R.string.settings_row_piggy_tone, v -> showPiggyToneDialog());
 
         bindRow(R.id.row_name, R.drawable.ic_set_text, R.string.settings_row_name, v -> showChangeNameDialog());
         bindRow(R.id.row_password, R.drawable.ic_lock, R.string.settings_row_password, v -> showChangePasswordDialog());
@@ -167,7 +167,7 @@ public class AccountFragment extends BottomSheetDialogFragment {
 
         renderCurrencySummary();
         renderDailyLimit();
-        renderAiEngineMode(gamificationViewModel.getAiEngineMode().getValue());
+        renderPiggyTone(gamificationViewModel.getPiggyTone().getValue());
     }
 
     private void bindQuick(int id, @DrawableRes int icon, @StringRes int label, View.OnClickListener onClick) {
@@ -298,7 +298,7 @@ public class AccountFragment extends BottomSheetDialogFragment {
                     CurrencyFormatter.formatCompact(requireContext(), state.dailyLimit)));
             renderDailyLimit();
         });
-        gamificationViewModel.getAiEngineMode().observe(getViewLifecycleOwner(), this::renderAiEngineMode);
+        gamificationViewModel.getPiggyTone().observe(getViewLifecycleOwner(), this::renderPiggyTone);
     }
 
     private void renderBackup(@Nullable AuthViewModel.SyncInfo info) {
@@ -346,52 +346,52 @@ public class AccountFragment extends BottomSheetDialogFragment {
         setRowValue(R.id.row_daily_limit, CurrencyFormatter.formatFull(requireContext(), limit));
     }
 
-    private void renderAiEngineMode(@Nullable AiEngineMode mode) {
-        AiEngineMode safeMode = mode != null ? mode : AiEngineMode.HYBRID;
-        setRowValue(R.id.row_ai_engine, getString(aiEngineShortLabelRes(safeMode)));
+    private void renderPiggyTone(@Nullable PiggyTone tone) {
+        PiggyTone safeTone = tone != null ? tone : PiggyTone.GENZ_PLAYFUL;
+        setRowValue(R.id.row_piggy_tone, getString(piggyToneLabelRes(safeTone)));
     }
 
     @StringRes
-    private static int aiEngineShortLabelRes(AiEngineMode mode) {
-        if (mode == AiEngineMode.CLOUD_GEMINI) {
-            return R.string.ai_engine_mode_cloud_label;
+    private static int piggyToneLabelRes(PiggyTone tone) {
+        if (tone == PiggyTone.SAVAGE_ROAST) {
+            return R.string.ai_tone_savage;
         }
-        if (mode == AiEngineMode.LOCAL_ONLY) {
-            return R.string.ai_engine_mode_local_label;
+        if (tone == PiggyTone.FORMAL) {
+            return R.string.ai_tone_formal;
         }
-        return R.string.ai_engine_mode_hybrid_label;
+        return R.string.ai_tone_genz;
     }
 
-    private void showAiEngineDialog() {
-        final AiEngineMode[] modes = {
-                AiEngineMode.HYBRID,
-                AiEngineMode.LOCAL_ONLY,
-                AiEngineMode.CLOUD_GEMINI
+    private void showPiggyToneDialog() {
+        final PiggyTone[] tones = {
+                PiggyTone.GENZ_PLAYFUL,
+                PiggyTone.SAVAGE_ROAST,
+                PiggyTone.FORMAL
         };
         final CharSequence[] labels = {
-                getString(R.string.ai_engine_mode_hybrid_label) + "\n" + getString(R.string.ai_engine_mode_hybrid_desc),
-                getString(R.string.ai_engine_mode_local_label) + "\n" + getString(R.string.ai_engine_mode_local_desc),
-                getString(R.string.ai_engine_mode_cloud_label) + "\n" + getString(R.string.ai_engine_mode_cloud_desc)
+                getString(R.string.ai_tone_genz) + "\n" + getString(R.string.piggy_tone_genz_desc),
+                getString(R.string.ai_tone_savage) + "\n" + getString(R.string.piggy_tone_savage_desc),
+                getString(R.string.ai_tone_formal) + "\n" + getString(R.string.piggy_tone_formal_desc)
         };
-        AiEngineMode current = gamificationViewModel.getAiEngineMode().getValue();
+        PiggyTone current = gamificationViewModel.getPiggyTone().getValue();
         int checkedItem = 0;
-        for (int i = 0; i < modes.length; i++) {
-            if (modes[i] == current) {
+        for (int i = 0; i < tones.length; i++) {
+            if (tones[i] == current) {
                 checkedItem = i;
                 break;
             }
         }
 
         new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.ai_engine_dialog_title)
+                .setTitle(R.string.piggy_tone_dialog_title)
                 .setSingleChoiceItems(labels, checkedItem, (dialog, which) -> {
-                    AiEngineMode chosen = modes[which];
-                    gamificationViewModel.setAiEngineMode(chosen);
-                    renderAiEngineMode(chosen);
+                    PiggyTone chosen = tones[which];
+                    gamificationViewModel.setPiggyTone(chosen);
+                    renderPiggyTone(chosen);
                     dialog.dismiss();
                     Toast.makeText(
                             requireContext(),
-                            getString(R.string.ai_engine_mode_updated, getString(aiEngineShortLabelRes(chosen))),
+                            getString(R.string.piggy_tone_updated, getString(piggyToneLabelRes(chosen))),
                             Toast.LENGTH_SHORT
                     ).show();
                 })

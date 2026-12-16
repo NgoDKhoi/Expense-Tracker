@@ -17,6 +17,9 @@ import com.example.expensetracker.core.domain.model.CategoryModel;
 import com.example.expensetracker.core.domain.model.ChatTurn;
 import com.example.expensetracker.core.domain.model.FinancialIntent;
 import com.example.expensetracker.core.domain.model.IntentPrediction;
+import com.example.expensetracker.core.domain.model.LoanModel;
+import com.example.expensetracker.core.domain.model.LoanStatus;
+import com.example.expensetracker.core.domain.model.LoanType;
 import com.example.expensetracker.core.domain.model.PiggyTone;
 import com.example.expensetracker.core.domain.model.TransactionModel;
 import com.example.expensetracker.core.domain.model.WalletModel;
@@ -26,6 +29,7 @@ import com.example.expensetracker.core.domain.usecase.AnalyzeFinancialQueryUseCa
 
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.util.Arrays;
 import java.util.Calendar;
@@ -93,92 +97,80 @@ public class AnalyzeFinancialQueryUseCaseTest {
         // Case A: Offline / unconfigured Gemini -> seamless Local TFLite Forecast answer!
         when(sendAiChatPromptUseCase.isConfigured()).thenReturn(false);
         AiQueryResponse offlineRes = analyzeUseCase.execute(
-                baseBuilder("Tháng này sắp ăn mì tôm chưa bồ ơi?")
-                        .allowCloudFallback(true)
-                        .build()
+                baseBuilder("Tháng này sắp ăn mì tôm chưa bồ ơi?").build()
         );
         assertEquals(Source.LOCAL_TFLITE, offlineRes.getSource());
         assertEquals(FinancialIntent.FORECAST_MONTH_END, offlineRes.getIntent());
         assertTrue(offlineRes.getReplyText().contains("3,100,000 ₫"));
 
-        // Case B: Online & configured Gemini -> Gemini Cloud
+        // Case B: Online & configured Gemini -> Hybrid automatically calls Gemini Cloud
         when(sendAiChatPromptUseCase.isConfigured()).thenReturn(true);
         when(sendAiChatPromptUseCase.execute(anyString(), anyString()))
                 .thenReturn(Result.success("Cloud Gemini đã phân tích giúp bồ!"));
         AiQueryResponse cloudRes = analyzeUseCase.execute(
-                baseBuilder("Tháng này sắp ăn mì tôm chưa bồ ơi?")
-                        .allowCloudFallback(true)
-                        .build()
+                baseBuilder("Tháng này sắp ăn mì tôm chưa bồ ơi?").build()
         );
         assertEquals(Source.GEMINI_CLOUD, cloudRes.getSource());
         assertEquals("Cloud Gemini đã phân tích giúp bồ!", cloudRes.getReplyText());
     }
 
     @Test
-    public void defaultLocalOnlyMode_neverCallsGeminiEvenWhenConfiguredAndOutOfScope() {
+    public void outOfScopeAndLoanQuestionsCallCloudWithLoanContextAndFallbackOffline() {
+        when(intentClassifier.classify("Ai đang mượn tiền tôi?"))
+                .thenReturn(Result.success(new IntentPrediction(
+                        FinancialIntent.OUT_OF_SCOPE, 0.92f, 8L, new float[9]
+                )));
         when(sendAiChatPromptUseCase.isConfigured()).thenReturn(true);
+        when(sendAiChatPromptUseCase.execute(anyString(), anyString()))
+                .thenReturn(Result.success("Lan đang mượn bạn 400,000 ₫ và đã quá hạn rồi đó!"));
 
-        // Medium confidence stays local TFLite when allowCloudFallback defaults to false
-        when(intentClassifier.classify("Tháng này sắp ăn mì tôm chưa bồ ơi?"))
-                .thenReturn(Result.success(new IntentPrediction(
-                        FinancialIntent.FORECAST_MONTH_END, 0.56f, 11L, new float[9]
-                )));
-        AiQueryResponse medRes = analyzeUseCase.execute(
-                baseBuilder("Tháng này sắp ăn mì tôm chưa bồ ơi?").build()
+        LoanModel overdueLoan = new LoanModel();
+        overdueLoan.setId(1L);
+        overdueLoan.setType(LoanType.LEND);
+        overdueLoan.setStatus(LoanStatus.OPEN);
+        overdueLoan.setCounterpartyName("Lan");
+        overdueLoan.setAmount(500_000);
+        overdueLoan.setPaidAmount(100_000);
+        overdueLoan.setDueDateMillis(nowMillis - 2 * 86_400_000L);
+
+        AiQueryResponse cloudRes = analyzeUseCase.execute(
+                baseBuilder("Ai đang mượn tiền tôi?")
+                        .loans(Collections.singletonList(overdueLoan))
+                        .build()
         );
-        assertEquals(Source.LOCAL_TFLITE, medRes.getSource());
+        assertEquals(Source.GEMINI_CLOUD, cloudRes.getSource());
+        ArgumentCaptor<String> sysPromptCaptor = ArgumentCaptor.forClass(String.class);
+        verify(sendAiChatPromptUseCase).execute(sysPromptCaptor.capture(), anyString());
+        assertTrue(sysPromptCaptor.getValue().contains("Lan: cho mượn 400,000 ₫ (quá hạn 2 ngày)"));
 
-        // OUT_OF_SCOPE stays offline fallback when allowCloudFallback defaults to false
-        when(intentClassifier.classify("Thời tiết Sài Gòn hôm nay thế nào?"))
-                .thenReturn(Result.success(new IntentPrediction(
-                        FinancialIntent.OUT_OF_SCOPE, 0.95f, 9L, new float[9]
-                )));
-        AiQueryResponse oosRes = analyzeUseCase.execute(
-                baseBuilder("Thời tiết Sài Gòn hôm nay thế nào?").build()
-        );
-        assertEquals(Source.OFFLINE_FALLBACK, oosRes.getSource());
-        verify(sendAiChatPromptUseCase, never()).execute(anyString(), anyString());
-    }
-
-    @Test
-    public void outOfScopeOrLowConfidenceFallsBackToCloudOrOfflineMessage() {
-        when(intentClassifier.classify("Thời tiết Sài Gòn hôm nay thế nào?"))
-                .thenReturn(Result.success(new IntentPrediction(
-                        FinancialIntent.OUT_OF_SCOPE, 0.95f, 10L, new float[9]
-                )));
+        // Offline / unconfigured Gemini -> seamless Offline fallback
         when(sendAiChatPromptUseCase.isConfigured()).thenReturn(false);
-
-        AiQueryResponse res = analyzeUseCase.execute(
-                baseBuilder("Thời tiết Sài Gòn hôm nay thế nào?")
+        AiQueryResponse offlineRes = analyzeUseCase.execute(
+                baseBuilder("Ai đang mượn tiền tôi?")
                         .tone(PiggyTone.SAVAGE_ROAST)
                         .build()
         );
-
-        assertEquals(Source.OFFLINE_FALLBACK, res.getSource());
-        assertEquals(FinancialIntent.OUT_OF_SCOPE, res.getIntent());
-        assertTrue(res.getReplyText().contains("chủ tịch"));
+        assertEquals(Source.OFFLINE_FALLBACK, offlineRes.getSource());
+        assertTrue(offlineRes.getReplyText().contains("chủ tịch"));
     }
 
     @Test
-    public void walletHealthAndTopCategoryAndForceCloudBehaviorWorkAccurately() {
+    public void walletHealthRunsLocalTfliteDirectlyInUnifiedHybrid() {
         when(intentClassifier.classify("Ví còn thở nổi không?"))
                 .thenReturn(Result.success(new IntentPrediction(
                         FinancialIntent.WALLET_HEALTH, 0.99f, 8L, new float[9]
                 )));
         when(sendAiChatPromptUseCase.isConfigured()).thenReturn(true);
-        when(sendAiChatPromptUseCase.execute(any(), any()))
-                .thenReturn(Result.error("Network down", new RuntimeException("Network down")));
 
-        // forceCloud fails -> falls back to medium/high-confidence Local TFLite!
         AiQueryResponse res = analyzeUseCase.execute(
                 baseBuilder("Ví còn thở nổi không?")
-                        .forceCloud(true)
                         .tone(PiggyTone.FORMAL)
                         .build()
         );
         assertEquals(Source.LOCAL_TFLITE, res.getSource());
         assertTrue(res.getReplyText().contains("500,000 ₫"));
         assertTrue(res.getReplyText().contains("Ví chính"));
+        verify(sendAiChatPromptUseCase, never()).execute(anyString(), anyString());
     }
 
     @Test
@@ -190,18 +182,16 @@ public class AnalyzeFinancialQueryUseCaseTest {
         // 1) Hybrid online + conversation history -> uses executeConversation
         AiQueryResponse cloudCompanion = analyzeUseCase.execute(
                 baseBuilder("Hôm nay chạy deadline mệt quá")
-                        .allowCloudFallback(true)
                         .recentHistory(Collections.singletonList(new ChatTurn(ChatTurn.ROLE_USER, "Hi Heo", nowMillis)))
                         .build()
         );
         assertEquals(Source.GEMINI_CLOUD, cloudCompanion.getSource());
         verify(sendAiChatPromptUseCase).executeConversation(anyString(), anyList(), anyString());
 
-        // 2) Offline / LOCAL_ONLY purchase decision -> uses OfflineCompanionResponder in USD!
+        // 2) Offline purchase decision -> uses OfflineCompanionResponder in USD!
         when(sendAiChatPromptUseCase.isConfigured()).thenReturn(false);
         AiQueryResponse offlineBuyUsd = analyzeUseCase.execute(
                 baseBuilder("Có nên mua trà sữa $2 không?")
-                        .allowCloudFallback(true)
                         .currencySymbol("$")
                         .currencyRate(25_000.0)
                         .dailyBudgetLimit(250_000.0)

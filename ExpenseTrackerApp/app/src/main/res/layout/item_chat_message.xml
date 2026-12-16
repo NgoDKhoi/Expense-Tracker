@@ -37,16 +37,6 @@
                 android:paddingVertical="10dp"
                 android:textColor="@color/text_primary"
                 android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/tv_piggy_meta_badge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingStart="4dp"
-                android:paddingTop="2dp"
-                android:textColor="@color/text_secondary"
-                android:textSize="10.5sp"
-                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 

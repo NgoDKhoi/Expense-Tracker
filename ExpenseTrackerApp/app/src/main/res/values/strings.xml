@@ -301,23 +301,16 @@ Device: %3$s</string>
     <!-- Address that receives bug reports and suggestions; empty = the user picks the recipient. -->
     <string name="support_email" translatable="false">khoi123719@gmail.com</string>
 
-    <!-- Phase 5.3: On-device AI Tone, Engine Settings & Dashboard Insights -->
+    <!-- Unified Hybrid AI Tone & Dashboard Insights -->
     <string name="ai_tone_genz">GenZ</string>
     <string name="ai_tone_savage">Roast</string>
     <string name="ai_tone_formal">Formal</string>
-    <string name="ai_engine_pill_local">⚡ Local AI</string>
-    <string name="ai_engine_pill_hybrid">🤝 Hybrid AI</string>
-    <string name="ai_engine_pill_cloud">☁️ Cloud AI</string>
-    <string name="ai_engine_settings_hint">Go to Account → Settings → AI Assistant Mode to switch Hybrid / Local / Cloud</string>
-    <string name="settings_row_ai_engine">AI Assistant Mode</string>
-    <string name="ai_engine_dialog_title">Select AI Assistant Mode</string>
-    <string name="ai_engine_mode_local_label">Local TFLite (100% Offline)</string>
-    <string name="ai_engine_mode_hybrid_label">Hybrid (Default)</string>
-    <string name="ai_engine_mode_cloud_label">Gemini Cloud</string>
-    <string name="ai_engine_mode_local_desc">100% on-device TFLite &amp; Small-Talk, 0 Gemini API calls</string>
-    <string name="ai_engine_mode_hybrid_desc">Metrics run Local TFLite (&lt;1ms), casual chat uses multi-turn Gemini</string>
-    <string name="ai_engine_mode_cloud_desc">Prefer multi-turn Gemini Cloud when online with an API key</string>
-    <string name="ai_engine_mode_updated">Switched mode to: %1$s</string>
+    <string name="settings_row_piggy_tone">Piggy Personality</string>
+    <string name="piggy_tone_dialog_title">Choose Piggy Personality</string>
+    <string name="piggy_tone_genz_desc">Playful, funny GenZ slang &amp; friendly nudges</string>
+    <string name="piggy_tone_savage_desc">Direct, witty roast when you overspend</string>
+    <string name="piggy_tone_formal_desc">Polite, concise &amp; neutral financial advisor</string>
+    <string name="piggy_tone_updated">Piggy personality: %1$s</string>
     <string name="chip_prompt_anomaly">🚨 Anomalies</string>
     <string name="chip_prompt_anomaly_query">Check any unusual transactions recently</string>
     <string name="chip_prompt_forecast">🔮 Month forecast</string>

@@ -43,7 +43,6 @@ import com.example.expensetracker.ui.adapter.ChatMessageAdapter;
 import com.example.expensetracker.ui.adapter.LeaderboardAdapter;
 import com.example.expensetracker.util.CurrencyFormatter;
 import com.example.expensetracker.viewmodel.GamificationViewModel;
-import com.example.expensetracker.viewmodel.GamificationViewModel.AiEngineMode;
 import com.example.expensetracker.viewmodel.GamificationViewModel.PiggyUiState;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
@@ -99,7 +98,6 @@ public class AiAssistantFragment extends Fragment {
     private TextView chipToneGenZ;
     private TextView chipToneSavage;
     private TextView chipToneFormal;
-    private TextView tvAiEnginePill;
 
     private boolean anchorRight = true;
     private boolean isPiggyPanelExpanded = false;
@@ -219,7 +217,6 @@ public class AiAssistantFragment extends Fragment {
         chipToneGenZ = view.findViewById(R.id.chip_tone_genz);
         chipToneSavage = view.findViewById(R.id.chip_tone_savage);
         chipToneFormal = view.findViewById(R.id.chip_tone_formal);
-        tvAiEnginePill = view.findViewById(R.id.tv_ai_engine_pill);
     }
 
     private void applyTailAlignment() {
@@ -341,10 +338,6 @@ public class AiAssistantFragment extends Fragment {
         }
         if (chipToneFormal != null) {
             chipToneFormal.setOnClickListener(v -> viewModel.setPiggyTone(PiggyTone.FORMAL));
-        }
-        if (tvAiEnginePill != null) {
-            tvAiEnginePill.setOnClickListener(v ->
-                    Toast.makeText(requireContext(), R.string.ai_engine_settings_hint, Toast.LENGTH_LONG).show());
         }
 
         view.findViewById(R.id.btn_send_chat).setOnClickListener(v -> submitChatInput());
@@ -577,7 +570,6 @@ public class AiAssistantFragment extends Fragment {
     private void observeViewModel() {
         viewModel.getPiggyState().observe(getViewLifecycleOwner(), this::renderPiggyState);
         viewModel.getPiggyTone().observe(getViewLifecycleOwner(), this::renderToneSelection);
-        viewModel.getAiEngineMode().observe(getViewLifecycleOwner(), this::renderEnginePill);
 
         viewModel.getChatMessages().observe(getViewLifecycleOwner(), messages -> {
             chatAdapter.submitMessages(messages);
@@ -666,23 +658,6 @@ public class AiAssistantFragment extends Fragment {
                     Toast.makeText(requireContext(), R.string.msg_chat_cleared, Toast.LENGTH_SHORT).show();
                 })
                 .show();
-    }
-
-    private void renderEnginePill(@Nullable AiEngineMode mode) {
-        if (tvAiEnginePill == null || getContext() == null) {
-            return;
-        }
-        AiEngineMode safeMode = mode != null ? mode : AiEngineMode.HYBRID;
-        if (safeMode == AiEngineMode.CLOUD_GEMINI) {
-            tvAiEnginePill.setText(R.string.ai_engine_pill_cloud);
-            tvAiEnginePill.setTextColor(ContextCompat.getColor(requireContext(), R.color.expense_orange));
-        } else if (safeMode == AiEngineMode.HYBRID) {
-            tvAiEnginePill.setText(R.string.ai_engine_pill_hybrid);
-            tvAiEnginePill.setTextColor(ContextCompat.getColor(requireContext(), R.color.income_green));
-        } else {
-            tvAiEnginePill.setText(R.string.ai_engine_pill_local);
-            tvAiEnginePill.setTextColor(ContextCompat.getColor(requireContext(), R.color.category_transport));
-        }
     }
 
     private int dp(float dp) {

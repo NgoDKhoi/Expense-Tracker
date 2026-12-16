@@ -22,13 +22,13 @@
 
 4. **Home Screen Widget `2×2` & Locket Settings**
    - `ReceiptWidgetProvider`: Widget màn hình chính hiển thị ảnh hóa đơn mới nhất (nén/downsample `480px`), tiến độ chi hôm nay / hạn mức ngày, và nút chụp nhanh mở thẳng Camera.
-   - `AccountFragment` (BottomSheet kiểu Locket Settings): Quick Actions, trạng thái đồng bộ & thẻ Heo AI, ghim Widget (`requestPinAppWidget`), đổi tên hiển thị & mật khẩu, đổi đơn vị tiền tệ kèm **tỷ giá thực (`₫ / $ / €` từ `open.er-api.com`, cache 24h)** đồng bộ tức thì mọi màn hình, đổi hạn mức ngày, quản lý danh mục, chọn chế độ Trợ lý AI, báo lỗi/góp ý qua Email.
+   - `AccountFragment` (BottomSheet kiểu Locket Settings): Quick Actions, trạng thái đồng bộ & thẻ Heo AI, ghim Widget (`requestPinAppWidget`), đổi tên hiển thị & mật khẩu, đổi đơn vị tiền tệ kèm **tỷ giá thực (`₫ / $ / €` từ `open.er-api.com`, cache 24h)** đồng bộ tức thì mọi màn hình, đổi hạn mức ngày, quản lý danh mục, chọn **Tính cách Heo Đất** (`GenZ` / `Gắt` / `Chuẩn`), báo lỗi/góp ý qua Email.
 
 5. **Trợ lý Tài chính Heo Đất AI (`HYBRID`: TFLite On-Device `< 1ms` + Gemini Multi-Turn)**
    - **Module `:core:ml` (Offline 100%, 0 tốn quota API):**
      - `intent_classifier.tflite` (`298.14 KB`, Multi-scale Conv1D): Phân loại 9 ý định tài chính tiếng Việt (tính cả GenZ/không dấu/telex typo) trong `< 1 ms`.
      - `anomaly_autoencoder.tflite` (`7.13 KB`, Denoising Autoencoder `7→24→8→3→8→24→7`, `ROC-AUC = 0.9995`): Chấm điểm & giải thích lý do bất thường XAI (`LATE_NIGHT_SPEND`, `SPIKE_VS_CATEGORY`, `OVER_DAILY_LIMIT`, `BURST_FREQUENCY`).
-   - **Hybrid Multi-Turn Companion (`AnalyzeFinancialQueryUseCase` + `OfflineCompanionResponder`):** Câu hỏi số liệu tài chính chạy Local TFLite tức thì; tâm sự, hỏi mở, gợi ý ăn uống/mua sắm chuyển qua **Gemini 2.0 Flash** nhớ ngữ cảnh 10 lượt gần nhất và tự fallback mượt sang Small-Talk Offline khi mất mạng (hỗ trợ 3 phong cách `GenZ` / `Gắt` / `Chuẩn`, 3 chế độ `Hybrid` / `Local TFLite` / `Gemini Cloud`).
+   - **Unified Smart-Router Hybrid Companion (`AnalyzeFinancialQueryUseCase` + `OfflineCompanionResponder`):** Một mô hình Hybrid tự động duy nhất — câu hỏi số liệu chạy Local TFLite tức thì (`< 1 ms`); tâm sự, hỏi mở, gợi ý ăn uống/mua sắm hoặc hỏi **Ký gửi (Cho mượn/Mượn)** tự định tuyến qua **Gemini 2.0 Flash** nhớ ngữ cảnh 10 lượt kèm số liệu thật từ Room DB v11 và fallback mượt sang Small-Talk Offline khi mất mạng (hỗ trợ 3 phong cách `GenZ` / `Gắt` / `Chuẩn`; xem sơ đồ chi tiết tại [`ThuyetTrinh/AI_HYBRID_ARCHITECTURE.md`](ThuyetTrinh/AI_HYBRID_ARCHITECTURE.md)).
 
 6. **Đăng nhập, Đồng bộ 2 chiều & Lưu ảnh Hóa đơn trên Cloud (`Supabase`)**
    - Đăng nhập bằng **Email / `@username` / OTP 6 số / Google OAuth Deep Link** (`expensetracker://auth-callback`).

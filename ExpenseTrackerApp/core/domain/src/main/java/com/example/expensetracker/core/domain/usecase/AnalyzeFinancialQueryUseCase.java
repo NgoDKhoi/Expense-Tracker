@@ -8,6 +8,9 @@ import com.example.expensetracker.core.domain.model.CategoryModel;
 import com.example.expensetracker.core.domain.model.ChatTurn;
 import com.example.expensetracker.core.domain.model.FinancialIntent;
 import com.example.expensetracker.core.domain.model.IntentPrediction;
+import com.example.expensetracker.core.domain.model.LoanModel;
+import com.example.expensetracker.core.domain.model.LoanStatus;
+import com.example.expensetracker.core.domain.model.LoanType;
 import com.example.expensetracker.core.domain.model.PiggyTone;
 import com.example.expensetracker.core.domain.model.SpendingForecast;
 import com.example.expensetracker.core.domain.model.TransactionModel;
@@ -26,12 +29,13 @@ import java.util.Map;
 import javax.inject.Inject;
 
 /**
- * Dual-threshold Hybrid AI orchestrator with conversational pre-routing:
- * - Conversational queries (emotions, greetings, purchase/meal advice): Gemini Multi-turn if allowed & reachable,
+ * Unified Smart-Router Hybrid AI orchestrator:
+ * - Conversational queries (emotions, greetings, purchase/meal advice): Gemini Multi-turn when reachable,
  *   otherwise OfflineCompanionResponder (Source.OFFLINE_COMPANION).
  * - Statistical financial queries: >= 0.65 runs Local TFLite + real Room DB facts (< 1ms).
- * - [0.45, 0.65): Prefer Gemini Cloud only if allowCloudFallback is enabled & reachable, otherwise Local TFLite offline.
- * - < 0.45 or OUT_OF_SCOPE: Gemini Cloud if allowCloudFallback is enabled & reachable, otherwise offline fallback.
+ * - [0.45, 0.65): Prefer Gemini Cloud when reachable, otherwise Local TFLite offline.
+ * - < 0.45 or OUT_OF_SCOPE (including Loans queries): Gemini Cloud with live Loan context,
+ *   otherwise Offline Fallback.
  */
 public class AnalyzeFinancialQueryUseCase {
 
@@ -90,15 +94,11 @@ public class AnalyzeFinancialQueryUseCase {
         }
 
         // Conversational Guard: route greetings, empathy, purchase/meal advice away from template stats.
-        ConversationType conversationType = ctx.forceCloud
-                ? ConversationType.NONE
-                : ConversationalQueryDetector.detect(ctx.query);
+        ConversationType conversationType = ConversationalQueryDetector.detect(ctx.query);
         if (conversationType != ConversationType.NONE) {
-            if (ctx.allowCloudFallback) {
-                AiQueryResponse cloud = tryCloudReply(ctx, FinancialIntent.OUT_OF_SCOPE, 0f);
-                if (cloud != null) {
-                    return cloud;
-                }
+            AiQueryResponse cloud = tryCloudReply(ctx, FinancialIntent.OUT_OF_SCOPE, 0f);
+            if (cloud != null) {
+                return cloud;
             }
             return offlineCompanionReply(ctx, conversationType, 0L);
         }
@@ -111,36 +111,21 @@ public class AnalyzeFinancialQueryUseCase {
         boolean highConfidenceValid = intent != FinancialIntent.OUT_OF_SCOPE && confidence >= highThreshold;
         boolean mediumConfidenceValid = intent != FinancialIntent.OUT_OF_SCOPE && confidence >= MEDIUM_CONFIDENCE_THRESHOLD;
 
-        if (ctx.forceCloud) {
-            AiQueryResponse cloud = tryCloudReply(ctx, intent, confidence);
-            if (cloud != null) {
-                return cloud;
-            }
-            if (mediumConfidenceValid) {
-                return localReply(ctx, intent, confidence, latencyMs);
-            }
-            return offlineFallback(ctx, intent, confidence, latencyMs);
-        }
-
         if (highConfidenceValid) {
             return localReply(ctx, intent, confidence, latencyMs);
         }
 
         if (mediumConfidenceValid) {
-            if (ctx.allowCloudFallback) {
-                AiQueryResponse cloud = tryCloudReply(ctx, intent, confidence);
-                if (cloud != null) {
-                    return cloud;
-                }
-            }
-            return localReply(ctx, intent, confidence, latencyMs);
-        }
-
-        if (ctx.allowCloudFallback) {
             AiQueryResponse cloud = tryCloudReply(ctx, intent, confidence);
             if (cloud != null) {
                 return cloud;
             }
+            return localReply(ctx, intent, confidence, latencyMs);
+        }
+
+        AiQueryResponse cloud = tryCloudReply(ctx, intent, confidence);
+        if (cloud != null) {
+            return cloud;
         }
 
         return offlineFallback(ctx, intent, confidence, latencyMs);
@@ -376,7 +361,7 @@ public class AnalyzeFinancialQueryUseCase {
         SpendingForecast forecast = forecastUseCase.execute(ctx.transactions, ctx.dailyBudgetLimit, ctx.nowMillis);
         double walletTotal = sumWallets(ctx.wallets);
 
-        return String.format(
+        String base = String.format(
                 Locale.US,
                 "Chi hôm nay=%s, Hạn mức ngày=%s, Chi tháng này=%s, Dự báo cuối tháng=%s, Tổng ví=%s, Streak=%d ngày.",
                 PiggyPersonaFormatter.formatAmount(todayStats.expense, ctx.currencySymbol, ctx.currencyRate),
@@ -385,6 +370,68 @@ public class AnalyzeFinancialQueryUseCase {
                 PiggyPersonaFormatter.formatAmount(forecast.getProjectedMonthEndSpent(), ctx.currencySymbol, ctx.currencyRate),
                 PiggyPersonaFormatter.formatAmount(walletTotal, ctx.currencySymbol, ctx.currencyRate),
                 ctx.streakDays
+        );
+        String loansSummary = buildOpenLoansSummary(ctx);
+        return loansSummary.isEmpty() ? base : base + " " + loansSummary;
+    }
+
+    private static String buildOpenLoansSummary(QueryContext ctx) {
+        if (ctx.loans == null || ctx.loans.isEmpty()) {
+            return "";
+        }
+        double openLendTotal = 0.0;
+        double openBorrowTotal = 0.0;
+        int overdueCount = 0;
+        StringBuilder details = new StringBuilder();
+        int detailCount = 0;
+
+        for (LoanModel loan : ctx.loans) {
+            if (loan == null || loan.isDeleted() || loan.getStatus() != LoanStatus.OPEN) {
+                continue;
+            }
+            double remaining = Math.max(0.0, loan.getAmount() - loan.getPaidAmount());
+            if (remaining <= 0.0) {
+                continue;
+            }
+            boolean isLend = loan.getType() == null || loan.getType() == LoanType.LEND;
+            if (isLend) {
+                openLendTotal += remaining;
+            } else {
+                openBorrowTotal += remaining;
+            }
+            boolean overdue = loan.getDueDateMillis() > 0 && ctx.nowMillis > loan.getDueDateMillis();
+            if (overdue) {
+                overdueCount++;
+            }
+            if (detailCount < 5) {
+                if (detailCount > 0) {
+                    details.append("; ");
+                }
+                String name = (loan.getCounterpartyName() != null && !loan.getCounterpartyName().trim().isEmpty())
+                        ? loan.getCounterpartyName().trim()
+                        : "?";
+                details.append(name)
+                        .append(": ")
+                        .append(isLend ? "cho mượn " : "mượn ")
+                        .append(PiggyPersonaFormatter.formatAmount(remaining, ctx.currencySymbol, ctx.currencyRate));
+                if (overdue) {
+                    long lateDays = Math.max(1L, (ctx.nowMillis - loan.getDueDateMillis()) / 86_400_000L);
+                    details.append(" (quá hạn ").append(lateDays).append(" ngày)");
+                }
+                detailCount++;
+            }
+        }
+
+        if (detailCount == 0) {
+            return "";
+        }
+        return String.format(
+                Locale.US,
+                "Ký gửi đang mở: Cho mượn=%s (%d khoản quá hạn), Đang mượn=%s. Chi tiết: %s.",
+                PiggyPersonaFormatter.formatAmount(openLendTotal, ctx.currencySymbol, ctx.currencyRate),
+                overdueCount,
+                PiggyPersonaFormatter.formatAmount(openBorrowTotal, ctx.currencySymbol, ctx.currencyRate),
+                details.toString()
         );
     }
 
@@ -455,13 +502,12 @@ public class AnalyzeFinancialQueryUseCase {
     public static final class QueryContext {
         final String query;
         final PiggyTone tone;
-        final boolean forceCloud;
-        final boolean allowCloudFallback;
         final String currencySymbol;
         final double currencyRate;
         final List<TransactionModel> transactions;
         final List<WalletModel> wallets;
         final List<CategoryModel> categories;
+        final List<LoanModel> loans;
         final List<ChatTurn> recentHistory;
         final double dailyBudgetLimit;
         final int streakDays;
@@ -471,14 +517,13 @@ public class AnalyzeFinancialQueryUseCase {
         private QueryContext(Builder b) {
             this.query = b.query;
             this.tone = b.tone != null ? b.tone : PiggyTone.GENZ_PLAYFUL;
-            this.forceCloud = b.forceCloud;
-            this.allowCloudFallback = b.allowCloudFallback;
             this.currencySymbol = (b.currencySymbol != null && !b.currencySymbol.trim().isEmpty())
                     ? b.currencySymbol : "₫";
             this.currencyRate = b.currencyRate > 0 ? b.currencyRate : 1.0;
             this.transactions = b.transactions != null ? b.transactions : Collections.emptyList();
             this.wallets = b.wallets != null ? b.wallets : Collections.emptyList();
             this.categories = b.categories != null ? b.categories : Collections.emptyList();
+            this.loans = b.loans != null ? b.loans : Collections.emptyList();
             this.recentHistory = b.recentHistory != null ? b.recentHistory : Collections.emptyList();
             this.dailyBudgetLimit = b.dailyBudgetLimit > 0 ? b.dailyBudgetLimit : 100_000.0;
             this.streakDays = b.streakDays;
@@ -489,13 +534,12 @@ public class AnalyzeFinancialQueryUseCase {
         public static final class Builder {
             private String query;
             private PiggyTone tone = PiggyTone.GENZ_PLAYFUL;
-            private boolean forceCloud = false;
-            private boolean allowCloudFallback = false;
             private String currencySymbol = "₫";
             private double currencyRate = 1.0;
             private List<TransactionModel> transactions;
             private List<WalletModel> wallets;
             private List<CategoryModel> categories;
+            private List<LoanModel> loans;
             private List<ChatTurn> recentHistory;
             private double dailyBudgetLimit = 100_000.0;
             private int streakDays = 0;
@@ -504,13 +548,12 @@ public class AnalyzeFinancialQueryUseCase {
 
             public Builder query(String query) { this.query = query; return this; }
             public Builder tone(PiggyTone tone) { this.tone = tone; return this; }
-            public Builder forceCloud(boolean forceCloud) { this.forceCloud = forceCloud; return this; }
-            public Builder allowCloudFallback(boolean allowCloudFallback) { this.allowCloudFallback = allowCloudFallback; return this; }
             public Builder currencySymbol(String currencySymbol) { this.currencySymbol = currencySymbol; return this; }
             public Builder currencyRate(double currencyRate) { this.currencyRate = currencyRate; return this; }
             public Builder transactions(List<TransactionModel> transactions) { this.transactions = transactions; return this; }
             public Builder wallets(List<WalletModel> wallets) { this.wallets = wallets; return this; }
             public Builder categories(List<CategoryModel> categories) { this.categories = categories; return this; }
+            public Builder loans(List<LoanModel> loans) { this.loans = loans; return this; }
             public Builder recentHistory(List<ChatTurn> recentHistory) { this.recentHistory = recentHistory; return this; }
             public Builder dailyBudgetLimit(double dailyBudgetLimit) { this.dailyBudgetLimit = dailyBudgetLimit; return this; }
             public Builder streakDays(int streakDays) { this.streakDays = streakDays; return this; }

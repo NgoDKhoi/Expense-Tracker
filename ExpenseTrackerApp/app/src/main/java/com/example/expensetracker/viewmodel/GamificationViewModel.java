@@ -9,13 +9,13 @@ import androidx.lifecycle.ViewModel;
 
 import com.example.expensetracker.core.domain.Result;
 import com.example.expensetracker.core.domain.model.AiQueryResponse;
-import com.example.expensetracker.core.domain.model.AiQueryResponse.Source;
 import com.example.expensetracker.core.domain.model.AnomalyReport;
 import com.example.expensetracker.core.domain.model.CategoryModel;
 import com.example.expensetracker.core.domain.model.ChatTurn;
 import com.example.expensetracker.core.domain.model.FriendshipModel;
 import com.example.expensetracker.core.domain.model.FriendshipStatus;
 import com.example.expensetracker.core.domain.model.LeaderboardProfileModel;
+import com.example.expensetracker.core.domain.model.LoanModel;
 import com.example.expensetracker.core.domain.model.PiggyTone;
 import com.example.expensetracker.core.domain.model.SpendingForecast;
 import com.example.expensetracker.core.domain.model.TransactionModel;
@@ -26,6 +26,7 @@ import com.example.expensetracker.core.domain.repository.ILeaderboardRepository;
 import com.example.expensetracker.core.domain.usecase.AnalyzeFinancialQueryUseCase;
 import com.example.expensetracker.core.domain.usecase.DetectSpendingAnomaliesUseCase;
 import com.example.expensetracker.core.domain.usecase.ForecastMonthlySpendingUseCase;
+import com.example.expensetracker.core.domain.usecase.GetAllLoansUseCase;
 import com.example.expensetracker.core.domain.usecase.GetAllTransactionsUseCase;
 import com.example.expensetracker.core.domain.usecase.GetAllWalletsUseCase;
 import com.example.expensetracker.core.domain.usecase.GetCategoriesUseCase;
@@ -82,17 +83,10 @@ public class GamificationViewModel extends ViewModel {
         FRIENDS
     }
 
-    public enum AiEngineMode {
-        LOCAL_ONLY,
-        HYBRID,
-        CLOUD_GEMINI
-    }
-
     public static final double DEFAULT_DAILY_BUDGET_LIMIT = 100_000.0;
     public static final double HAPPY_RATIO = 0.80;
     public static final String KEY_DAILY_BUDGET_LIMIT = "gamification_daily_limit";
     public static final String KEY_ACTIVE_CHECKIN_DAYS = "gamification_active_days";
-    public static final String KEY_AI_ENGINE_MODE = "gamification_ai_engine_mode";
     public static final String KEY_PIGGY_TONE = "gamification_piggy_tone";
     public static final String GUEST_DISPLAY_NAME = "Bạn (Khách)";
     public static final String GUEST_HANDLE = "@guest";
@@ -244,6 +238,7 @@ public class GamificationViewModel extends ViewModel {
     private final ILeaderboardRepository leaderboardRepository;
     private final GetAllWalletsUseCase getAllWalletsUseCase;
     private final GetCategoriesUseCase getCategoriesUseCase;
+    private final GetAllLoansUseCase getAllLoansUseCase;
     private final AnalyzeFinancialQueryUseCase analyzeFinancialQueryUseCase;
     private final DetectSpendingAnomaliesUseCase detectSpendingAnomaliesUseCase;
     private final ForecastMonthlySpendingUseCase forecastMonthlySpendingUseCase;
@@ -259,9 +254,11 @@ public class GamificationViewModel extends ViewModel {
     private final LiveData<List<TransactionModel>> transactionsSource;
     private final LiveData<List<WalletModel>> walletsSource;
     private final LiveData<List<CategoryModel>> categoriesSource;
+    private final LiveData<List<LoanModel>> loansSource;
     private final Observer<List<TransactionModel>> transactionsObserver = this::onTransactionsUpdated;
     private final Observer<List<WalletModel>> walletsObserver = this::onWalletsUpdated;
     private final Observer<List<CategoryModel>> categoriesObserver = this::onCategoriesUpdated;
+    private final Observer<List<LoanModel>> loansObserver = this::onLoansUpdated;
     private final SharedPreferences.OnSharedPreferenceChangeListener currencyPrefListener = this::onCurrencyPreferenceChanged;
 
     private final MutableLiveData<PiggyUiState> piggyState = new MutableLiveData<>();
@@ -279,7 +276,6 @@ public class GamificationViewModel extends ViewModel {
     private final MutableLiveData<List<ChatMessage>> chatMessages = new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<Boolean> isAiTyping = new MutableLiveData<>(false);
     private final MutableLiveData<PiggyTone> piggyToneLiveData = new MutableLiveData<>(PiggyTone.GENZ_PLAYFUL);
-    private final MutableLiveData<AiEngineMode> aiEngineModeLiveData = new MutableLiveData<>(AiEngineMode.HYBRID);
     private final MutableLiveData<InsightsUiState> insightsState = new MutableLiveData<>();
 
     private final List<LeaderboardProfileModel> remoteGlobalProfiles = new ArrayList<>();
@@ -292,6 +288,7 @@ public class GamificationViewModel extends ViewModel {
     private List<TransactionModel> latestTransactions = Collections.emptyList();
     private List<WalletModel> latestWallets = Collections.emptyList();
     private List<CategoryModel> latestCategories = Collections.emptyList();
+    private List<LoanModel> latestLoans = Collections.emptyList();
     private boolean hasUserSentChat = false;
 
     private double dailyLimit = DEFAULT_DAILY_BUDGET_LIMIT;
@@ -305,7 +302,6 @@ public class GamificationViewModel extends ViewModel {
     private RankingMetric metric = RankingMetric.STREAK;
     private RankingScope scope = RankingScope.GLOBAL;
     private PiggyTone piggyTone = PiggyTone.GENZ_PLAYFUL;
-    private AiEngineMode aiEngineMode = AiEngineMode.HYBRID;
 
     @Inject
     public GamificationViewModel(GetAllTransactionsUseCase getAllTransactionsUseCase,
@@ -314,6 +310,7 @@ public class GamificationViewModel extends ViewModel {
                                  ILeaderboardRepository leaderboardRepository,
                                  GetAllWalletsUseCase getAllWalletsUseCase,
                                  GetCategoriesUseCase getCategoriesUseCase,
+                                 GetAllLoansUseCase getAllLoansUseCase,
                                  AnalyzeFinancialQueryUseCase analyzeFinancialQueryUseCase,
                                  DetectSpendingAnomaliesUseCase detectSpendingAnomaliesUseCase,
                                  ForecastMonthlySpendingUseCase forecastMonthlySpendingUseCase,
@@ -327,7 +324,7 @@ public class GamificationViewModel extends ViewModel {
                                  ExecutorService executorService) {
         this(getAllTransactionsUseCase, authRepository, prefs,
                 leaderboardRepository, getAllWalletsUseCase, getCategoriesUseCase,
-                analyzeFinancialQueryUseCase, detectSpendingAnomaliesUseCase,
+                getAllLoansUseCase, analyzeFinancialQueryUseCase, detectSpendingAnomaliesUseCase,
                 forecastMonthlySpendingUseCase, personaFormatter, chatHistoryStore,
                 searchFriendUseCase, getFriendsUseCase, sendFriendRequestUseCase,
                 respondFriendRequestUseCase, removeFriendUseCase,
@@ -349,7 +346,7 @@ public class GamificationViewModel extends ViewModel {
                           LongSupplier clock) {
         this(getAllTransactionsUseCase, authRepository, prefs,
                 leaderboardRepository, getAllWalletsUseCase, getCategoriesUseCase,
-                analyzeFinancialQueryUseCase, detectSpendingAnomaliesUseCase,
+                null, analyzeFinancialQueryUseCase, detectSpendingAnomaliesUseCase,
                 forecastMonthlySpendingUseCase, personaFormatter, chatHistoryStore,
                 null, null, null, null, null,
                 executor, clock);
@@ -373,12 +370,41 @@ public class GamificationViewModel extends ViewModel {
                           RemoveFriendUseCase removeFriendUseCase,
                           Executor executor,
                           LongSupplier clock) {
+        this(getAllTransactionsUseCase, authRepository, prefs,
+                leaderboardRepository, getAllWalletsUseCase, getCategoriesUseCase,
+                null, analyzeFinancialQueryUseCase, detectSpendingAnomaliesUseCase,
+                forecastMonthlySpendingUseCase, personaFormatter, chatHistoryStore,
+                searchFriendUseCase, getFriendsUseCase, sendFriendRequestUseCase,
+                respondFriendRequestUseCase, removeFriendUseCase,
+                executor, clock);
+    }
+
+    GamificationViewModel(GetAllTransactionsUseCase getAllTransactionsUseCase,
+                          IAuthRepository authRepository,
+                          SharedPreferences prefs,
+                          ILeaderboardRepository leaderboardRepository,
+                          GetAllWalletsUseCase getAllWalletsUseCase,
+                          GetCategoriesUseCase getCategoriesUseCase,
+                          GetAllLoansUseCase getAllLoansUseCase,
+                          AnalyzeFinancialQueryUseCase analyzeFinancialQueryUseCase,
+                          DetectSpendingAnomaliesUseCase detectSpendingAnomaliesUseCase,
+                          ForecastMonthlySpendingUseCase forecastMonthlySpendingUseCase,
+                          PiggyPersonaFormatter personaFormatter,
+                          ChatHistoryStore chatHistoryStore,
+                          SearchFriendUseCase searchFriendUseCase,
+                          GetFriendsUseCase getFriendsUseCase,
+                          SendFriendRequestUseCase sendFriendRequestUseCase,
+                          RespondFriendRequestUseCase respondFriendRequestUseCase,
+                          RemoveFriendUseCase removeFriendUseCase,
+                          Executor executor,
+                          LongSupplier clock) {
         this.getAllTransactionsUseCase = getAllTransactionsUseCase;
         this.authRepository = authRepository;
         this.prefs = prefs;
         this.leaderboardRepository = leaderboardRepository;
         this.getAllWalletsUseCase = getAllWalletsUseCase;
         this.getCategoriesUseCase = getCategoriesUseCase;
+        this.getAllLoansUseCase = getAllLoansUseCase;
         this.analyzeFinancialQueryUseCase = analyzeFinancialQueryUseCase;
         this.detectSpendingAnomaliesUseCase = detectSpendingAnomaliesUseCase;
         this.forecastMonthlySpendingUseCase = forecastMonthlySpendingUseCase;
@@ -401,11 +427,9 @@ public class GamificationViewModel extends ViewModel {
         }
         if (prefs != null) {
             this.piggyTone = PiggyTone.fromKey(prefs.getString(KEY_PIGGY_TONE, null));
-            this.aiEngineMode = parseAiEngineMode(prefs.getString(KEY_AI_ENGINE_MODE, null));
             prefs.registerOnSharedPreferenceChangeListener(currencyPrefListener);
         }
         this.piggyToneLiveData.setValue(this.piggyTone);
-        this.aiEngineModeLiveData.setValue(this.aiEngineMode);
 
         loadActiveCheckInDays();
         addActiveCheckInDay(this.clock.getAsLong());
@@ -427,6 +451,10 @@ public class GamificationViewModel extends ViewModel {
         if (this.categoriesSource != null) {
             this.categoriesSource.observeForever(categoriesObserver);
         }
+        this.loansSource = getAllLoansUseCase != null ? getAllLoansUseCase.execute() : null;
+        if (this.loansSource != null) {
+            this.loansSource.observeForever(loansObserver);
+        }
         recomputeInsights();
     }
 
@@ -443,6 +471,9 @@ public class GamificationViewModel extends ViewModel {
         }
         if (categoriesSource != null) {
             categoriesSource.removeObserver(categoriesObserver);
+        }
+        if (loansSource != null) {
+            loansSource.removeObserver(loansObserver);
         }
         super.onCleared();
     }
@@ -557,10 +588,6 @@ public class GamificationViewModel extends ViewModel {
         return piggyToneLiveData;
     }
 
-    public LiveData<AiEngineMode> getAiEngineMode() {
-        return aiEngineModeLiveData;
-    }
-
     public LiveData<InsightsUiState> getInsightsState() {
         return insightsState;
     }
@@ -579,16 +606,6 @@ public class GamificationViewModel extends ViewModel {
             seedOrRefreshGreeting();
         }
         recomputeInsights();
-    }
-
-    public void setAiEngineMode(AiEngineMode newMode) {
-        AiEngineMode safeMode = newMode != null ? newMode : AiEngineMode.HYBRID;
-        if (this.aiEngineMode == safeMode) {
-            return;
-        }
-        this.aiEngineMode = safeMode;
-        aiEngineModeLiveData.setValue(safeMode);
-        persistStringPref(KEY_AI_ENGINE_MODE, safeMode.name());
     }
 
     public void clearChatHistory() {
@@ -852,11 +869,11 @@ public class GamificationViewModel extends ViewModel {
         final List<TransactionModel> txSnapshot = new ArrayList<>(latestTransactions);
         final List<WalletModel> walletSnapshot = new ArrayList<>(latestWallets);
         final List<CategoryModel> catSnapshot = new ArrayList<>(latestCategories);
+        final List<LoanModel> loanSnapshot = new ArrayList<>(latestLoans);
         final double limitSnapshot = dailyLimit;
         final int streakSnapshot = streakDays;
         final int safeDaysSnapshot = totalSafeDays;
         final PiggyTone toneSnapshot = piggyTone;
-        final AiEngineMode modeSnapshot = aiEngineMode;
         final String symbolSnapshot = activeCurrencySymbol();
         final double rateSnapshot = activeVndPerUnit(symbolSnapshot);
         final long nowSnapshot = clock.getAsLong();
@@ -867,13 +884,12 @@ public class GamificationViewModel extends ViewModel {
             AnalyzeFinancialQueryUseCase.QueryContext ctx = new AnalyzeFinancialQueryUseCase.QueryContext.Builder()
                     .query(query)
                     .tone(toneSnapshot)
-                    .forceCloud(modeSnapshot == AiEngineMode.CLOUD_GEMINI)
-                    .allowCloudFallback(modeSnapshot != AiEngineMode.LOCAL_ONLY)
                     .currencySymbol(symbolSnapshot)
                     .currencyRate(rateSnapshot)
                     .transactions(txSnapshot)
                     .wallets(walletSnapshot)
                     .categories(catSnapshot)
+                    .loans(loanSnapshot)
                     .recentHistory(priorTurnsSnapshot)
                     .dailyBudgetLimit(limitSnapshot)
                     .streakDays(streakSnapshot)
@@ -883,10 +899,9 @@ public class GamificationViewModel extends ViewModel {
 
             AiQueryResponse response = analyzeFinancialQueryUseCase.execute(ctx);
             String replyText = response != null ? response.getReplyText() : "";
-            String badge = formatSourceBadge(response);
 
             synchronized (chatLock) {
-                messageHistory.add(new ChatMessage(replyText, false, clock.getAsLong(), badge));
+                messageHistory.add(new ChatMessage(replyText, false, clock.getAsLong(), null));
                 chatMessages.postValue(new ArrayList<>(messageHistory));
                 persistChatHistoryLocked();
             }
@@ -905,6 +920,10 @@ public class GamificationViewModel extends ViewModel {
 
     private void onCategoriesUpdated(List<CategoryModel> categories) {
         latestCategories = categories != null ? categories : Collections.emptyList();
+    }
+
+    private void onLoansUpdated(List<LoanModel> loans) {
+        latestLoans = loans != null ? loans : Collections.emptyList();
     }
 
     private void onCurrencyPreferenceChanged(SharedPreferences sharedPrefs, String key) {
@@ -994,7 +1013,7 @@ public class GamificationViewModel extends ViewModel {
                 synchronized (chatLock) {
                     messageHistory.clear();
                     for (ChatHistoryStore.StoredMessage m : stored) {
-                        messageHistory.add(new ChatMessage(m.text, m.isUser, m.timestamp, m.sourceBadge));
+                        messageHistory.add(new ChatMessage(m.text, m.isUser, m.timestamp, null));
                         if (m.isUser) {
                             hasUserSentChat = true;
                         }
@@ -1223,34 +1242,6 @@ public class GamificationViewModel extends ViewModel {
             SharedPreferences.Editor chained = editor.putString(key, value);
             (chained != null ? chained : editor).apply();
         }
-    }
-
-    private static AiEngineMode parseAiEngineMode(String raw) {
-        if (raw == null || raw.trim().isEmpty()) {
-            return AiEngineMode.HYBRID;
-        }
-        try {
-            return AiEngineMode.valueOf(raw.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException ignored) {
-            return AiEngineMode.HYBRID;
-        }
-    }
-
-    private static String formatSourceBadge(AiQueryResponse response) {
-        if (response == null) {
-            return "🐷 Offline";
-        }
-        if (response.getSource() == Source.LOCAL_TFLITE) {
-            int confPct = Math.round(response.getConfidence() * 100f);
-            return "⚡ Local TFLite • " + response.getLatencyMs() + "ms • " + confPct + "%";
-        }
-        if (response.getSource() == Source.GEMINI_CLOUD) {
-            return "💬 Heo Bạn Thân • Gemini (" + response.getLatencyMs() + "ms)";
-        }
-        if (response.getSource() == Source.OFFLINE_COMPANION) {
-            return "💬 Offline Buddy";
-        }
-        return "🐷 Offline";
     }
 
     private static int countValidExpenses(List<TransactionModel> transactions) {
