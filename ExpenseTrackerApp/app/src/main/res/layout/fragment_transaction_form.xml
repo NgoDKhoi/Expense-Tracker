@@ -130,7 +130,7 @@
             android:id="@+id/iv_captured_image"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:contentDescription="Captured Receipt"
+            android:contentDescription="@string/cd_captured_receipt"
             android:scaleType="centerCrop" />
 
         <ImageButton
@@ -165,7 +165,8 @@
                 android:layout_height="14dp"
                 android:src="@drawable/ic_edit"
                 app:tint="@color/white"
-                android:contentDescription="@null" />
+                android:contentDescription="@null"
+                android:importantForAccessibility="no" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -341,7 +342,7 @@
             android:layout_height="@dimen/button_height_standard"
             android:layout_marginEnd="36dp"
             android:background="@drawable/bg_circle_translucent"
-            android:contentDescription="Cancel"
+            android:contentDescription="@string/cd_cancel_capture"
             android:src="@drawable/ic_close"
             app:tint="@color/white" />
 
@@ -349,7 +350,7 @@
             android:id="@+id/btn_save"
             android:layout_width="80dp"
             android:layout_height="80dp"
-            android:contentDescription="Save Transaction" />
+            android:contentDescription="@string/btn_save" />
 
         <ImageButton
             android:id="@+id/btn_form_voice"

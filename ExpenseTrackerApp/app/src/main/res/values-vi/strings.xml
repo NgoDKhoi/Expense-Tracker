@@ -6,17 +6,13 @@
     <string name="nav_home">Tổng quan</string>
     <string name="nav_wallets">Ví tiền</string>
     <string name="nav_history">Lịch sử</string>
-    <string name="nav_ai">Trợ lý AI</string>
     <string name="title_home">TỔNG QUAN</string>
     <string name="title_history">LỊCH SỬ GIAO DỊCH</string>
     <string name="title_wallets">VÍ TIỀN CỦA BẠN</string>
     <string name="title_photos">ẢNH HÓA ĐƠN</string>
-    <string name="title_ai">TRỢ LÝ TÀI CHÍNH</string>
 
     <!-- Actions & Buttons -->
     <string name="btn_save">Lưu</string>
-    <string name="btn_capture">Chụp</string>
-    <string name="btn_retake">Hủy</string>
     <string name="btn_add">Thêm</string>
     <string name="btn_add_wallet">Tạo ví mới</string>
     <string name="btn_add_category">+ Thêm</string>
@@ -37,7 +33,6 @@
     <string name="filter_day">Ngày</string>
     <string name="filter_month">Tháng</string>
     <string name="filter_year">Năm</string>
-    <string name="filter_all">Tất cả</string>
 
     <!-- Search & Filter -->
     <string name="hint_search_history">Tìm kiếm giao dịch…</string>
@@ -52,7 +47,6 @@
     <string name="label_category">Danh mục</string>
     <string name="type_expense">Chi tiêu</string>
     <string name="type_income">Thu nhập</string>
-    <string name="error_amount_required">Vui lòng nhập số tiền</string>
     <string name="error_wallet_required">Vui lòng chọn hoặc tạo ví trước</string>
     <string name="error_category_name_required">Vui lòng nhập tên danh mục</string>
     <string name="error_wallet_name_required">Vui lòng nhập tên ví</string>
@@ -64,11 +58,6 @@
     <string name="hint_initial_balance">Số dư ban đầu</string>
 
     <!-- Default Categories -->
-    <string name="cat_food">Ăn uống</string>
-    <string name="cat_transport">Di chuyển</string>
-    <string name="cat_utilities">Hóa đơn</string>
-    <string name="cat_shopping">Mua sắm</string>
-    <string name="cat_entertainment">Giải trí</string>
     <string name="cat_other">Khác</string>
 
     <!-- Empty States -->
@@ -81,7 +70,6 @@
 
     <!-- Swipe Delete -->
     <string name="msg_transaction_deleted">Đã xóa giao dịch</string>
-    <string name="msg_transaction_restored">Đã khôi phục giao dịch</string>
 
     <!-- Onboarding -->
     <string name="onboarding_title_1">Chụp &amp; Ghi Chép Siêu Tốc</string>
@@ -148,7 +136,6 @@
     <string name="cd_account">Tài khoản</string>
 
     <!-- Gamification: Virtual Piggy Pet & Leaderboard -->
-    <string name="piggy_screen_title">HEO TIẾT KIỆM &amp; AI</string>
     <string name="piggy_streak_badge">Chuỗi %1$d ngày</string>
     <string name="piggy_total_days_badge">%1$d ngày đạt chuẩn</string>
     <string name="piggy_mood_happy">Vui vẻ • Trong hạn mức</string>
@@ -160,11 +147,6 @@
     <string name="piggy_level_royal">Cấp 4 • Heo Hoàng Gia 👑</string>
     <string name="piggy_daily_budget_label">Chi tiêu hôm nay / Hạn mức ngày</string>
     <string name="piggy_tap_hint">Chạm vào Heo để nhận lời khuyên!</string>
-    <string name="piggy_demo_title">Bộ giả lập trạng thái (Prototype)</string>
-    <string name="piggy_demo_happy">Tiêu 45k (Vui)</string>
-    <string name="piggy_demo_worried">Tiêu 90k (Lo lắng)</string>
-    <string name="piggy_demo_sad">Tiêu 135k (Vượt mức)</string>
-    <string name="piggy_demo_evolve">Tăng Streak (+15 ngày)</string>
     <string name="leaderboard_title">Bảng Xếp Hạng Tiết Kiệm</string>
     <string name="leaderboard_mode_streak">Chuỗi liên tục</string>
     <string name="leaderboard_mode_total_days">Tổng ngày đạt</string>
@@ -179,7 +161,6 @@
     <string name="dialog_daily_limit_title">Hạn mức chi tiêu ngày</string>
     <string name="msg_daily_limit_updated">Đã cập nhật hạn mức chi tiêu ngày</string>
     <string name="msg_invalid_amount">Vui lòng nhập số tiền hợp lệ</string>
-    <string name="piggy_chat_section_title">Trò chuyện cùng Heo AI</string>
     <string name="piggy_chat_typing">Heo đang suy nghĩ…</string>
     <string name="piggy_chat_input_hint">Hỏi Heo Đất…</string>
     <string name="cd_send_message">Gửi</string>
@@ -202,26 +183,19 @@
     <string name="leaderboard_add_friend_btn">+ Kết bạn</string>
     <string name="dialog_add_friend_title">Kết bạn qua @username</string>
     <string name="dialog_add_friend_hint">\@username (VD: \@thanhtruc)</string>
-    <string name="msg_friend_added">Đã thêm %1$s vào danh sách Bạn bè</string>
 
     <!-- Phase 4.3c: Dashboard Analytics, CSV Export, Categories & Currency -->
-    <string name="cd_dashboard_settings">Cài đặt nhanh</string>
     <string name="label_net_savings_positive">Tiết kiệm ròng: +%1$s</string>
     <string name="label_net_savings_negative">Tiết kiệm ròng: -%1$s</string>
     <string name="chart_mode_pie">Tỷ trọng</string>
     <string name="chart_mode_bar">Xu hướng</string>
     <string name="chart_legend_income">Thu nhập</string>
     <string name="chart_legend_expense">Chi tiêu</string>
-    <string name="dialog_quick_settings_title">Cài đặt nhanh</string>
-    <string name="action_change_currency">Đổi đơn vị tiền tệ (₫ / $ / €)</string>
-    <string name="action_manage_categories">Quản lý Danh mục</string>
     <string name="dialog_currency_title">Chọn đơn vị tiền tệ</string>
     <string name="currency_option_vnd">₫ — Việt Nam Đồng</string>
     <string name="currency_option_usd">$ — Đô la Mỹ</string>
     <string name="currency_option_eur">€ — Euro</string>
     <string name="msg_currency_updated">Đã đổi đơn vị tiền tệ sang %1$s</string>
-    <!-- %1$s option label, %2$s symbol, %3$s VND amount, %4$s date or "estimated" -->
-    <string name="currency_rate_line">%1$s\n1 %2$s = %3$s (%4$s)</string>
     <string name="currency_rate_estimated">tỉ giá ước tính</string>
     <string name="dialog_manage_categories_title">Quản lý Danh mục</string>
     <string name="action_add_category">+ Thêm danh mục</string>
@@ -233,11 +207,8 @@
     <string name="msg_export_csv_empty">Không có giao dịch nào để xuất</string>
     <string name="msg_export_csv_failed">Không thể xuất file CSV</string>
     <string name="chooser_share_csv">Chia sẻ báo cáo CSV</string>
-    <string name="cd_edit_receipt">Sửa giao dịch</string>
     <string name="msg_transaction_updated">Đã cập nhật giao dịch</string>
     <string name="label_change_photo">Đổi ảnh</string>
-    <string name="dialog_edit_photo_title">Ảnh hóa đơn</string>
-    <string name="action_pick_from_gallery">Chọn từ Thư viện</string>
     <string name="action_remove_photo">Xoá ảnh (về mặc định)</string>
     <string name="cd_more_options">Tùy chọn</string>
     <string name="action_save_image">Lưu ảnh</string>
@@ -327,7 +298,6 @@ Phiên bản app: %1$s
 Android: %2$s
 Thiết bị: %3$s</string>
     <string name="settings_no_email_app">Máy chưa có ứng dụng email</string>
-    <string name="settings_saving">Đang lưu…</string>
 
     <!-- Phase 5.3: On-device AI Tone, Engine Settings & Dashboard Insights -->
     <string name="ai_tone_genz">GenZ</string>
@@ -383,7 +353,6 @@ Thiết bị: %3$s</string>
     <string name="type_borrow_label">Mượn</string>
     <string name="hint_loan_counterparty">Tên người…</string>
     <string name="label_due_date_optional">Hạn trả</string>
-    <string name="label_no_due_date">Không đặt hạn</string>
     <string name="dialog_loan_due_title">Chọn hạn trả</string>
     <string name="error_counterparty_required">Vui lòng nhập tên người liên quan</string>
     <string name="msg_loan_saved">Đã lưu khoản ký gửi!</string>
@@ -420,7 +389,6 @@ Thiết bị: %3$s</string>
     <string name="empty_loans_settled_desc">Các khoản đã hạ cánh an toàn hoặc đã hoàn trả sẽ nằm tại đây.</string>
     <string name="dialog_add_loan_title">Tạo khoản Ký gửi mới</string>
     <string name="dialog_edit_loan_title">Sửa khoản Ký gửi</string>
-    <string name="label_loan_wallet">Ví liên kết</string>
     <string name="label_loan_note_optional">Ghi chú (tuỳ chọn)</string>
     <string name="dialog_loan_payment_title">Ghi nhận Trả một phần</string>
     <string name="label_loan_remaining_info">Còn lại: %1$s</string>
@@ -459,7 +427,6 @@ Thiết bị: %3$s</string>
     <string name="action_retry">Thử lại</string>
     <string name="friend_status_sent">Đã gửi</string>
     <string name="friend_status_friends">Bạn bè</string>
-    <string name="friend_status_incoming">Muốn kết bạn</string>
     <string name="dialog_search_friend_subtitle">Nhập chính xác \@username của bạn bè trên Expense Tracker</string>
     <string name="error_friend_not_found">Không tìm thấy tài khoản có \@username này</string>
     <string name="error_friend_invalid_username">Username gồm 3–20 ký tự (chữ thường, số hoặc _)</string>
@@ -479,4 +446,28 @@ Thiết bị: %3$s</string>
     <string name="dialog_cancel_request_message">Huỷ lời mời kết bạn đã gửi tới %1$s?</string>
     <string name="cd_add_friend_row">Gửi lời mời kết bạn</string>
     <string name="cd_unfriend_row">Huỷ kết bạn</string>
+    <!-- Phase 7: Accessibility, Chuẩn hoá UI & Responsive 360dp -->
+    <string name="cd_toggle_flash">Bật/tắt đèn flash</string>
+    <string name="cd_voice_input">Nhập bằng giọng nói</string>
+    <string name="cd_gallery_picker">Chọn ảnh từ thư viện</string>
+    <string name="cd_flip_camera">Đổi camera trước/sau</string>
+    <string name="cd_capture_photo">Chụp ảnh hoá đơn</string>
+    <string name="cd_clear_search">Xoá từ khoá tìm kiếm</string>
+    <string name="cd_captured_receipt">Ảnh hoá đơn vừa chụp</string>
+    <string name="cd_cancel_capture">Huỷ và chụp lại</string>
+    <string name="cd_photo_receipt">Ảnh hoá đơn</string>
+    <string name="cd_transaction_receipt">Ảnh thu nhỏ hoá đơn</string>
+    <string name="cd_wallet_options">Tuỳ chọn ví</string>
+    <string name="label_category_color">Màu sắc đại diện</string>
+    <string name="label_wallet_color">Màu thẻ</string>
+    <string name="msg_camera_permission_required">Cần quyền truy cập Camera để chụp hoá đơn</string>
+    <string name="msg_wallet_deleted">Đã xoá ví: %1$s</string>
+    <string name="error_invalid_balance">Số dư không hợp lệ</string>
+    <string name="msg_wallet_updated">Đã cập nhật ví: %1$s</string>
+    <string name="msg_wallet_created">Đã tạo ví: %1$s</string>
+    <string name="label_category_custom_suffix"> • Tự tạo (xoá)</string>
+    <string name="label_category_default_suffix"> • Mặc định</string>
+    <string name="msg_category_created">Đã tạo: %1$s</string>
+    <string name="dialog_pick_date_title">Chọn ngày</string>
+    <string name="settings_version_format">%1$s · Đồ án NT118</string>
 </resources>

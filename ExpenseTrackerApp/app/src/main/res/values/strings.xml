@@ -6,17 +6,13 @@
     <string name="nav_home">Dashboard</string>
     <string name="nav_wallets">Wallets</string>
     <string name="nav_history">History</string>
-    <string name="nav_ai">AI Assistant</string>
     <string name="title_home">Dashboard</string>
     <string name="title_history">Transaction History</string>
     <string name="title_wallets">Wallets</string>
     <string name="title_photos">Receipt Photos</string>
-    <string name="title_ai">AI Assistant</string>
 
     <!-- Actions & Buttons -->
     <string name="btn_save">Save</string>
-    <string name="btn_capture">Capture</string>
-    <string name="btn_retake">Cancel</string>
     <string name="btn_add">Add</string>
     <string name="btn_add_wallet">Add Wallet</string>
     <string name="btn_add_category">+ New</string>
@@ -37,7 +33,6 @@
     <string name="filter_day">Day</string>
     <string name="filter_month">Month</string>
     <string name="filter_year">Year</string>
-    <string name="filter_all">All</string>
 
     <!-- Search & Filter -->
     <string name="hint_search_history">Search transactions…</string>
@@ -52,7 +47,6 @@
     <string name="label_category">Category</string>
     <string name="type_expense">Expense</string>
     <string name="type_income">Income</string>
-    <string name="error_amount_required">Amount is required</string>
     <string name="error_wallet_required">Please select or create a wallet first</string>
     <string name="error_category_name_required">Please enter category name</string>
     <string name="error_wallet_name_required">Please enter wallet name</string>
@@ -64,11 +58,6 @@
     <string name="hint_initial_balance">Initial Balance</string>
 
     <!-- Default Categories -->
-    <string name="cat_food">Food</string>
-    <string name="cat_transport">Transport</string>
-    <string name="cat_utilities">Utilities</string>
-    <string name="cat_shopping">Shopping</string>
-    <string name="cat_entertainment">Entertainment</string>
     <string name="cat_other">Other</string>
 
     <!-- Empty States -->
@@ -81,7 +70,6 @@
 
     <!-- Swipe Delete -->
     <string name="msg_transaction_deleted">Transaction deleted</string>
-    <string name="msg_transaction_restored">Transaction restored</string>
 
     <!-- Onboarding -->
     <string name="onboarding_title_1">Snap &amp; Track Instantly</string>
@@ -148,7 +136,6 @@
     <string name="cd_account">Account</string>
 
     <!-- Gamification: Virtual Piggy Pet & Leaderboard -->
-    <string name="piggy_screen_title">PIGGY SAVER &amp; AI</string>
     <string name="piggy_streak_badge">%1$d-day Streak</string>
     <string name="piggy_total_days_badge">%1$d safe days</string>
     <string name="piggy_mood_happy">Happy • Safe Budget</string>
@@ -160,11 +147,6 @@
     <string name="piggy_level_royal">Lv.4 • Royal Piggy 👑</string>
     <string name="piggy_daily_budget_label">Today\'s Spending / Daily Cap</string>
     <string name="piggy_tap_hint">Tap Piggy for financial advice!</string>
-    <string name="piggy_demo_title">Prototype Demo Controls</string>
-    <string name="piggy_demo_happy">Spent 45k (Happy)</string>
-    <string name="piggy_demo_worried">Spent 90k (Worried)</string>
-    <string name="piggy_demo_sad">Spent 135k (Over)</string>
-    <string name="piggy_demo_evolve">Boost Streak (+15d)</string>
     <string name="leaderboard_title">Saving Leaderboard</string>
     <string name="leaderboard_mode_streak">Current Streak</string>
     <string name="leaderboard_mode_total_days">Total Safe Days</string>
@@ -179,7 +161,6 @@
     <string name="dialog_daily_limit_title">Daily Spending Cap</string>
     <string name="msg_daily_limit_updated">Daily spending cap updated</string>
     <string name="msg_invalid_amount">Please enter a valid amount</string>
-    <string name="piggy_chat_section_title">Chat with Piggy AI</string>
     <string name="piggy_chat_typing">Piggy is thinking…</string>
     <string name="piggy_chat_input_hint">Ask Piggy…</string>
     <string name="cd_send_message">Send</string>
@@ -202,26 +183,19 @@
     <string name="leaderboard_add_friend_btn">+ Add Friend</string>
     <string name="dialog_add_friend_title">Add Friend by @username</string>
     <string name="dialog_add_friend_hint">\@username</string>
-    <string name="msg_friend_added">Added %1$s to Friends</string>
 
     <!-- Phase 4.3c: Dashboard Analytics, CSV Export, Categories & Currency -->
-    <string name="cd_dashboard_settings">Quick Settings</string>
     <string name="label_net_savings_positive">Net savings: +%1$s</string>
     <string name="label_net_savings_negative">Net savings: -%1$s</string>
     <string name="chart_mode_pie">Breakdown</string>
     <string name="chart_mode_bar">Trend</string>
     <string name="chart_legend_income">Income</string>
     <string name="chart_legend_expense">Expense</string>
-    <string name="dialog_quick_settings_title">Quick Settings</string>
-    <string name="action_change_currency">Change Currency (₫ / $ / €)</string>
-    <string name="action_manage_categories">Manage Categories</string>
     <string name="dialog_currency_title">Select Currency</string>
     <string name="currency_option_vnd">₫ — Vietnamese Dong</string>
     <string name="currency_option_usd">$ — US Dollar</string>
     <string name="currency_option_eur">€ — Euro</string>
     <string name="msg_currency_updated">Currency changed to %1$s</string>
-    <!-- %1$s option label, %2$s symbol, %3$s VND amount, %4$s date or "estimated" -->
-    <string name="currency_rate_line">%1$s\n1 %2$s = %3$s (%4$s)</string>
     <string name="currency_rate_estimated">estimated rate</string>
     <string name="dialog_manage_categories_title">Manage Categories</string>
     <string name="action_add_category">+ Add Category</string>
@@ -233,11 +207,8 @@
     <string name="msg_export_csv_empty">No transactions available to export</string>
     <string name="msg_export_csv_failed">Could not export CSV file</string>
     <string name="chooser_share_csv">Share CSV report</string>
-    <string name="cd_edit_receipt">Edit transaction</string>
     <string name="msg_transaction_updated">Transaction updated</string>
     <string name="label_change_photo">Change photo</string>
-    <string name="dialog_edit_photo_title">Receipt Photo</string>
-    <string name="action_pick_from_gallery">Choose from Gallery</string>
     <string name="action_remove_photo">Remove photo (use default)</string>
     <string name="cd_more_options">More options</string>
     <string name="action_save_image">Save image</string>
@@ -329,7 +300,6 @@ Device: %3$s</string>
     <string name="settings_no_email_app">No email app installed on this device</string>
     <!-- Address that receives bug reports and suggestions; empty = the user picks the recipient. -->
     <string name="support_email" translatable="false">khoi123719@gmail.com</string>
-    <string name="settings_saving">Saving…</string>
 
     <!-- Phase 5.3: On-device AI Tone, Engine Settings & Dashboard Insights -->
     <string name="ai_tone_genz">GenZ</string>
@@ -385,7 +355,6 @@ Device: %3$s</string>
     <string name="type_borrow_label">Borrow</string>
     <string name="hint_loan_counterparty">Person\'s name…</string>
     <string name="label_due_date_optional">Due date</string>
-    <string name="label_no_due_date">No due date</string>
     <string name="dialog_loan_due_title">Select due date</string>
     <string name="error_counterparty_required">Please enter the person\'s name</string>
     <string name="msg_loan_saved">Loan saved!</string>
@@ -422,7 +391,6 @@ Device: %3$s</string>
     <string name="empty_loans_settled_desc">Loans will appear here once they land safely or are paid off.</string>
     <string name="dialog_add_loan_title">New Loan Record</string>
     <string name="dialog_edit_loan_title">Edit Loan Record</string>
-    <string name="label_loan_wallet">Linked wallet</string>
     <string name="label_loan_note_optional">Note (optional)</string>
     <string name="dialog_loan_payment_title">Record Partial Payment</string>
     <string name="label_loan_remaining_info">Remaining: %1$s</string>
@@ -461,7 +429,6 @@ Device: %3$s</string>
     <string name="action_retry">Retry</string>
     <string name="friend_status_sent">Sent</string>
     <string name="friend_status_friends">Friends</string>
-    <string name="friend_status_incoming">Wants to connect</string>
     <string name="dialog_search_friend_subtitle">Enter your friend\'s exact \@username on Expense Tracker</string>
     <string name="error_friend_not_found">No account found with \@username</string>
     <string name="error_friend_invalid_username">Username must be 3–20 characters (letters, numbers, _)</string>
@@ -481,4 +448,28 @@ Device: %3$s</string>
     <string name="dialog_cancel_request_message">Cancel the pending request sent to %1$s?</string>
     <string name="cd_add_friend_row">Send friend request</string>
     <string name="cd_unfriend_row">Unfriend</string>
+    <!-- Phase 7: Accessibility, Hardcoded UI & 360dp Polish -->
+    <string name="cd_toggle_flash">Toggle flash</string>
+    <string name="cd_voice_input">Voice input</string>
+    <string name="cd_gallery_picker">Pick image from gallery</string>
+    <string name="cd_flip_camera">Flip camera</string>
+    <string name="cd_capture_photo">Capture receipt photo</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_captured_receipt">Captured receipt photo</string>
+    <string name="cd_cancel_capture">Cancel and retake</string>
+    <string name="cd_photo_receipt">Receipt photo</string>
+    <string name="cd_transaction_receipt">Transaction receipt thumbnail</string>
+    <string name="cd_wallet_options">Wallet options</string>
+    <string name="label_category_color">Accent color</string>
+    <string name="label_wallet_color">Card color</string>
+    <string name="msg_camera_permission_required">Camera permission is required to add receipts</string>
+    <string name="msg_wallet_deleted">Deleted wallet: %1$s</string>
+    <string name="error_invalid_balance">Invalid balance amount</string>
+    <string name="msg_wallet_updated">Updated wallet: %1$s</string>
+    <string name="msg_wallet_created">Created wallet: %1$s</string>
+    <string name="label_category_custom_suffix"> • Custom (delete)</string>
+    <string name="label_category_default_suffix"> • Default</string>
+    <string name="msg_category_created">Created: %1$s</string>
+    <string name="dialog_pick_date_title">Select date</string>
+    <string name="settings_version_format">%1$s · NT118 Project</string>
 </resources>

@@ -22,7 +22,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             android:scaleType="centerCrop"
-            android:contentDescription="Receipt Photo" />
+            android:contentDescription="@string/cd_photo_receipt" />
 
         <!-- Gradient overlay at bottom for amount readability -->
         <View

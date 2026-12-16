@@ -781,7 +781,7 @@ public class TransactionFormFragment extends Fragment {
         btnDate.setOnClickListener(v -> {
             dismissKeyboard();
             MaterialDatePicker<Long> datePicker = MaterialDatePicker.Builder.datePicker()
-                    .setTitleText("Chọn ngày")
+                    .setTitleText(R.string.dialog_pick_date_title)
                     .setSelection(selectedDate.getTime())
                     .build();
 
@@ -956,7 +956,7 @@ public class TransactionFormFragment extends Fragment {
             viewModel.addCategory(name, type, selectedColor[0], "custom");
             selectedCategory = name;
             dialog.dismiss();
-            Toast.makeText(requireContext(), "Đã tạo: " + name, Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), getString(R.string.msg_category_created, name), Toast.LENGTH_SHORT).show();
         });
 
         dialog.show();

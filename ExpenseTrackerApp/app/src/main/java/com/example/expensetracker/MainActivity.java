@@ -95,7 +95,7 @@ public class MainActivity extends AppCompatActivity {
 
         requestPermissionLauncher = registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
             if (!isGranted) {
-                Toast.makeText(this, "Camera permission is required to add receipts", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.msg_camera_permission_required, Toast.LENGTH_SHORT).show();
             }
         });
 

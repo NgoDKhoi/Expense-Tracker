@@ -48,7 +48,7 @@
         android:padding="10dp"
         android:scaleType="fitCenter"
         android:src="@drawable/ic_flash"
-        android:contentDescription="Toggle Flash"
+        android:contentDescription="@string/cd_toggle_flash"
         app:tint="@color/white"
         app:layout_constraintTop_toTopOf="@id/card_camera_container"
         app:layout_constraintStart_toStartOf="@id/card_camera_container" />
@@ -72,7 +72,7 @@
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_mic"
-            android:contentDescription="Voice Input"
+            android:contentDescription="@string/cd_voice_input"
             app:tint="@color/white" />
 
         <TextView
@@ -134,7 +134,7 @@
             android:layout_height="48dp"
             android:layout_marginEnd="32dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Gallery Picker"
+            android:contentDescription="@string/cd_gallery_picker"
             android:src="@drawable/ic_photo_library"
             app:tint="@color/white" />
 
@@ -143,7 +143,7 @@
             android:id="@+id/btn_capture"
             android:layout_width="80dp"
             android:layout_height="80dp"
-            android:contentDescription="Capture Photo" />
+            android:contentDescription="@string/cd_capture_photo" />
 
         <ImageButton
             android:id="@+id/btn_flip_camera"
@@ -151,7 +151,7 @@
             android:layout_height="48dp"
             android:layout_marginStart="32dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Flip Camera"
+            android:contentDescription="@string/cd_flip_camera"
             android:src="@drawable/ic_flip_camera"
             app:tint="@color/white" />
     </LinearLayout>

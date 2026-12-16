@@ -1,5 +1,7 @@
 package com.example.expensetracker.ui;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -20,6 +22,7 @@ import com.example.expensetracker.ExpenseTrackerApplication;
 import com.example.expensetracker.MainActivity;
 import com.example.expensetracker.R;
 import com.example.expensetracker.core.domain.usecase.GetAllTransactionsUseCase;
+import com.example.expensetracker.util.CurrencyFormatter;
 
 import java.util.ArrayList;
 
@@ -32,6 +35,14 @@ public class PhotosFragment extends Fragment {
     private PhotoAdapter adapter;
     private View emptyStateView;
     private RecyclerView rvPhotos;
+    private SharedPreferences currencyPrefs;
+    private final SharedPreferences.OnSharedPreferenceChangeListener currencyListener = (prefs, key) -> {
+        if (CurrencyFormatter.KEY_CURRENCY_SYMBOL.equals(key) || "rate_updated_at".equals(key)) {
+            if (adapter != null) {
+                adapter.notifyDataSetChanged();
+            }
+        }
+    };
 
     @Nullable
     @Override
@@ -82,6 +93,26 @@ public class PhotosFragment extends Fragment {
                 rvPhotos.setVisibility(View.VISIBLE);
             }
         });
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        if (currencyPrefs == null) {
+            currencyPrefs = requireContext().getSharedPreferences(CurrencyFormatter.PREFS_NAME, Context.MODE_PRIVATE);
+        }
+        currencyPrefs.registerOnSharedPreferenceChangeListener(currencyListener);
+        if (adapter != null) {
+            adapter.notifyDataSetChanged();
+        }
+    }
+
+    @Override
+    public void onStop() {
+        if (currencyPrefs != null) {
+            currencyPrefs.unregisterOnSharedPreferenceChangeListener(currencyListener);
+        }
+        super.onStop();
     }
 
     private void setupEmptyState() {

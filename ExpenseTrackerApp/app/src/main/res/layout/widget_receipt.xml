@@ -20,6 +20,7 @@
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:layout_gravity="top"
+        android:contentDescription="@null"
         android:importantForAccessibility="no"
         android:rotation="180"
         android:scaleType="fitXY"
@@ -29,6 +30,7 @@
         android:layout_width="match_parent"
         android:layout_height="88dp"
         android:layout_gravity="bottom"
+        android:contentDescription="@null"
         android:importantForAccessibility="no"
         android:scaleType="fitXY"
         android:src="@drawable/gradient_bottom_up" />

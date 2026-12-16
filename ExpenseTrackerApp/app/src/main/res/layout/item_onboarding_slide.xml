@@ -21,7 +21,8 @@
             android:layout_gravity="center"
             android:src="@drawable/ic_photo_camera"
             app:tint="@color/colorAccent"
-            android:contentDescription="Slide Illustration" />
+            android:contentDescription="@null"
+            android:importantForAccessibility="no" />
     </androidx.cardview.widget.CardView>
 
     <TextView

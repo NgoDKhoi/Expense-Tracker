@@ -162,7 +162,7 @@ public class AccountFragment extends BottomSheetDialogFragment {
 
         bindRow(R.id.row_share, R.drawable.ic_set_share, R.string.settings_row_share, v -> shareApp());
         bindRow(R.id.row_version, R.drawable.ic_set_info, R.string.settings_row_version, null);
-        setRowValue(R.id.row_version, appVersion() + " · Đồ án NT118");
+        setRowValue(R.id.row_version, getString(R.string.settings_version_format, appVersion()));
         bindRow(R.id.row_sign_out, R.drawable.ic_set_logout, R.string.settings_row_sign_out, v -> confirmSignOut());
 
         renderCurrencySummary();
@@ -586,7 +586,8 @@ public class AccountFragment extends BottomSheetDialogFragment {
         for (int i = 0; i < categories.size(); i++) {
             CategoryModel cat = categories.get(i);
             boolean custom = DeleteCategoryUseCase.isCustomCategory(cat);
-            items[i] = cat.getName() + " [" + cat.getType() + "]" + (custom ? " • Tự tạo (xoá)" : " • Mặc định");
+            items[i] = cat.getName() + " [" + cat.getType() + "]" + getString(
+                    custom ? R.string.label_category_custom_suffix : R.string.label_category_default_suffix);
         }
 
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
@@ -670,7 +671,7 @@ public class AccountFragment extends BottomSheetDialogFragment {
             String type = typeToggle.getCheckedButtonId() == R.id.btn_dialog_type_income ? "INCOME" : "EXPENSE";
             homeViewModel.addCategory(name, type, selectedColor[0], "custom");
             dialog.dismiss();
-            Toast.makeText(requireContext(), "Đã tạo: " + name, Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), getString(R.string.msg_category_created, name), Toast.LENGTH_SHORT).show();
         });
 
         dialog.show();

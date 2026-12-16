@@ -6,21 +6,23 @@
 
 ## 🌟 Tính năng nổi bật (Hiện trạng đã triển khai)
 
-1. **Camera-First & Ghi nhận siêu tốc (Locket-style Capture)**
-   - Mở thẳng CameraX không độ trễ tại màn hình chính; hỗ trợ chụp hóa đơn/sản phẩm, chọn ảnh từ Gallery, hoặc **nhập liệu bằng giọng nói tiếng Việt** (`Voice` → bóc tách `45k`, `1tr2`, danh mục, thu/chi).
-   - Bổ sung nhanh số tiền, danh mục động, ghi chú, ngày giao dịch và xem lại hóa đơn dạng toàn màn hình vuốt dọc kiểu TikTok/Reels.
+1. **Camera-First & Ghi nhận 4 chế độ (`Chi tiêu / Thu nhập / Cho mượn / Mượn`)**
+   - Mở thẳng CameraX không độ trễ tại màn hình chính; hỗ trợ chụp hóa đơn/sản phẩm, chọn ảnh từ Gallery, hoặc **nhập liệu bằng giọng nói tiếng Việt** (`Voice` → bóc tách `45k`, `1tr2`, danh mục, thu/chi/cho mượn/mượn).
+   - Overlay nhập liệu tinh gọn 4 chế độ (`Chi tiêu / Thu nhập / Cho mượn / Mượn`): tự hoán đổi chip danh mục sang `[Tên người | Hạn trả]` khi chọn Ký gửi, giữ ảnh biên nhận cục bộ và xem lại hóa đơn toàn màn hình vuốt dọc kiểu TikTok/Reels.
 
 2. **Điều hướng Cử chỉ & Bong bóng Chat Head nổi (`MainActivity`)**
    - **Vuốt ngang (`ViewPager2` + `DepthPageTransformer`):** `Dashboard` (Trái) ⇄ `Camera / Receipt Detail` (Giữa) ⇄ `Receipt Grid 3 cột` (Phải).
    - **Bong bóng Chat Head AI Pet kéo thả (`FloatingChatHeadHelper`):** Nổi trên toàn bộ màn hình chính, hít cạnh Trái/Phải, đổi biểu cảm & màu Heo live theo chi tiêu trong ngày, chạm để mở khung chat nổi.
 
-3. **Dashboard Phân tích & Quản lý Đa ví / Danh mục**
+3. **Dashboard Phân tích, Đa ví, Sổ giao dịch & Hệ thống Ký gửi (5 Tabs)**
    - `DashboardOverviewFragment`: Biểu đồ `PieChart` / `BarChart` (MPAndroidChart) theo Ngày / Tháng / Năm, thống kê Thu/Chi/Tiết kiệm ròng và **AI Insights Card** dự báo cuối tháng + cảnh báo bất thường.
    - `WalletsFragment` & `HistoryFragment`: Quản lý nhiều ví & danh mục tùy chỉnh, tìm kiếm real-time, lọc Thu/Chi, vuốt xóa kèm Undo, và **xuất file CSV chuẩn UTF-8 BOM** mở trực tiếp trên Excel không lỗi dấu tiếng Việt.
+   - `LoansFragment` (**Hệ thống Ký gửi — Room DB v11**): Quản lý Cho mượn / Mượn tách riêng khỏi bảng `transactions` (tác động động vào số dư `WalletWithBalance` mà không làm nhiễu biểu đồ Thu/Chi & Streak), 2 sub-tab *Đang mở* / *Đã hoàn thành*, 5 trạng thái GenZ (*Tiền Đang du hành*, *Lạc trôi*, *Hạ cánh an toàn*, *Đang quá cảnh*, *Đã hoàn trả*), trả từng phần / tất toán 1 chạm và luồng *Gửi tín hiệu vũ trụ* theo 3 giọng điệu `PiggyTone`.
+   - `LeaderboardFragment` (**Bảng xếp hạng & Kết bạn 2 chiều thật trên Supabase**): So tài *Chuỗi liên tục* / *Tổng ngày đạt* trên 2 phạm vi *Toàn cầu* & *Bạn bè* thật (`public.friendships`), tìm `@username` thật, quản lý *Lời mời đến* (Chấp nhận / Từ chối), *Lời mời đã gửi* (Huỷ), *Huỷ kết bạn* và Empty State thân thiện cho Khách.
 
 4. **Home Screen Widget `2×2` & Locket Settings**
    - `ReceiptWidgetProvider`: Widget màn hình chính hiển thị ảnh hóa đơn mới nhất (nén/downsample `480px`), tiến độ chi hôm nay / hạn mức ngày, và nút chụp nhanh mở thẳng Camera.
-   - `AccountFragment` (BottomSheet kiểu Locket Settings): Quick Actions, trạng thái đồng bộ & thẻ Heo AI, ghim Widget (`requestPinAppWidget`), đổi tên hiển thị & mật khẩu, đổi đơn vị tiền tệ kèm **tỷ giá thực (`₫ / $ / €` từ `open.er-api.com`, cache 24h)**, đổi hạn mức ngày, quản lý danh mục, chọn chế độ Trợ lý AI, báo lỗi/góp ý qua Email.
+   - `AccountFragment` (BottomSheet kiểu Locket Settings): Quick Actions, trạng thái đồng bộ & thẻ Heo AI, ghim Widget (`requestPinAppWidget`), đổi tên hiển thị & mật khẩu, đổi đơn vị tiền tệ kèm **tỷ giá thực (`₫ / $ / €` từ `open.er-api.com`, cache 24h)** đồng bộ tức thì mọi màn hình, đổi hạn mức ngày, quản lý danh mục, chọn chế độ Trợ lý AI, báo lỗi/góp ý qua Email.
 
 5. **Trợ lý Tài chính Heo Đất AI (`HYBRID`: TFLite On-Device `< 1ms` + Gemini Multi-Turn)**
    - **Module `:core:ml` (Offline 100%, 0 tốn quota API):**
@@ -30,7 +32,7 @@
 
 6. **Đăng nhập, Đồng bộ 2 chiều & Lưu ảnh Hóa đơn trên Cloud (`Supabase`)**
    - Đăng nhập bằng **Email / `@username` / OTP 6 số / Google OAuth Deep Link** (`expensetracker://auth-callback`).
-   - Đồng bộ tăng dần 2 chiều qua PostgREST + **WorkManager** (`SyncWorker` + `NetworkChangeReceiver`) theo thứ tự `wallets → categories → storage (ảnh hóa đơn JPEG Q80 vào bucket private receipts) → transactions`.
+   - Đồng bộ tăng dần 2 chiều qua PostgREST + **WorkManager** (`SyncWorker` + `NetworkChangeReceiver`) theo thứ tự `wallets → categories → storage (ảnh hóa đơn JPEG Q80 vào bucket private receipts) → transactions → loans`.
 
 ---
 
@@ -42,12 +44,12 @@
 
 ```text
 ExpenseTrackerApp/
-├── app/                # Presentation Layer (MainActivity, Fragments, ViewModels, ReceiptWidgetProvider, Dagger 2 DI)
+├── app/                # Presentation Layer (MainActivity, 5-tab Dashboard, Widgets, Dagger 2 DI)
 ├── core/
-│   ├── domain/         # Business Logic (Models, Repository Interfaces, 17 UseCases, Persona & Companion)
+│   ├── domain/         # Business Logic (Models, Repository Interfaces, UseCases, Persona & Companion)
 │   ├── ml/             # On-Device ML (TensorFlow Lite 2.16.1, VietnameseTokenizer, SpendingFeatureExtractor)
-│   ├── database/       # Local Data (Room DB v10, DAOs, Entities, SyncLocalImpl, WorkManager)
-│   └── network/        # Remote Data (Retrofit: Supabase GoTrue/PostgREST/Storage, ExchangeRateApi, Gemini 2.0 Flash)
+│   ├── database/       # Local Data (Room DB v11, DAOs, Entities, SyncLocalImpl, WorkManager)
+│   └── network/        # Remote Data (Retrofit: Supabase GoTrue/PostgREST/Storage/RPC, ExchangeRateApi, Gemini)
 ```
 
 ---
@@ -55,11 +57,13 @@ ExpenseTrackerApp/
 ## 🔑 Cấu hình Môi trường & Supabase
 
 ### 1. Chạy các Schema SQL trên Supabase Dashboard (làm 1 lần cho project)
-Vào **Supabase → SQL Editor → New query** và chạy lần lượt **4 file SQL** trong thư mục [`supabase/`](supabase/):
+Vào **Supabase → SQL Editor → New query** và chạy lần lượt **6 file SQL** trong thư mục [`supabase/`](supabase/):
 1. [`supabase/username_login.sql`](supabase/username_login.sql) — Bảng `profiles` & RPC `email_for_username` cho đăng nhập bằng `@username`.
 2. [`supabase/sync_schema.sql`](supabase/sync_schema.sql) — 3 bảng `wallets`, `categories`, `transactions` + RLS theo `auth.uid()` cho đồng bộ 2 chiều.
 3. [`supabase/receipt_storage.sql`](supabase/receipt_storage.sql) — Private storage bucket `receipts` & RLS policies cho đồng bộ ảnh hóa đơn.
-4. [`supabase/leaderboard_schema.sql`](supabase/leaderboard_schema.sql) — Bảng `leaderboard_profiles` & hàm cập nhật bảng xếp hạng tiết kiệm.
+4. [`supabase/leaderboard_schema.sql`](supabase/leaderboard_schema.sql) — Bảng `leaderboard_profiles` cho bảng xếp hạng tiết kiệm.
+5. [`supabase/loans_schema.sql`](supabase/loans_schema.sql) — Bảng `loans` + RLS cho đồng bộ 2 chiều Hệ thống Ký gửi (DB v11).
+6. [`supabase/friendships_schema.sql`](supabase/friendships_schema.sql) — Bảng `friendships` + RLS 2 chiều & 2 RPC (`search_user_by_username`, `get_my_friendships_with_profiles`).
 
 > *(Tùy chọn Google OAuth)* Vào **Authentication → Providers → Google** bật Google Provider và thêm Redirect URL `expensetracker://auth-callback` trong **URL Configuration**.
 
@@ -102,7 +106,6 @@ powershell -ExecutionPolicy Bypass -File .\ml\scripts\run_usb_benchmark.ps1
 
 - [x] **Phases 1 – 4:** Foundation Clean Arch, CameraX + Room v10 + Storage ảnh hóa đơn, Supabase Auth (OTP + Google OAuth) & Two-Way Sync, Home Widget `2×2`, Locket Settings, tỷ giá thực `₫/$/€`, Dagger 2.
 - [x] **Phases 5.1 – 5.6:** On-Device ML (`:core:ml`), Hybrid Multi-Turn Companion Chat, Benchmark máy thật qua USB (`Samsung SM-A225F`), nâng cấp Dataset v2 & Retrain Kaggle (`intent_classifier.tflite` 298 KB, `anomaly_autoencoder.tflite` 7.1 KB).
-- [x] **Phase 6.1:** Dọn tài nguyên & code legacy thừa, điền `support_email`, đồng bộ 1:1 EN/VI `strings.xml`, archive tài liệu cũ & chuẩn hóa `README.md`.
-- [ ] **Phase 6.2:** Hoàn thiện **Hệ thống Kết bạn 2 chiều thật trên Supabase** (`supabase/friendships_schema.sql`, gỡ mock leaderboard pool & `KEY_FRIEND_HANDLES`).
-- [ ] **Phase 6.3:** UI/UX Audit, Empty/Loading/Error states, Responsive màn `360dp`, Accessibility (`contentDescription` Anh/Việt).
-- [ ] **Phase 6.4:** Chạy lại USB Benchmark cho model v2, thiết lập **GitHub Actions CI** và QA End-to-End trước bảo vệ cuối kỳ.
+- [x] **Phase 6.1 – 6.3:** Dọn tài nguyên legacy; **Hệ thống Ký gửi** (Room DB v11, Tab 5, Camera 4 chế độ, Supabase `loans_schema.sql`); **Hệ thống Kết bạn 2 chiều thật** (`friendships_schema.sql`, gỡ sạch mock leaderboard).
+- [x] **Phase 7:** UI/UX Audit, Accessibility (`contentDescription` & `importantForAccessibility` chuẩn 100%), Responsive `360dp`, Currency Live-Sync toàn app, đối khớp 1:1 EN/VI (`420/420` keys, `0` key thừa) & cập nhật `README.md`.
+- [ ] **Phase 8:** Security Hardening (Keystore Session & HTTPS-only), R8/ProGuard Release Optimization, USB Benchmark v2, GitHub Actions CI & Signed Release APK QA.

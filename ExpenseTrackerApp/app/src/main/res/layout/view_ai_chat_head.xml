@@ -24,6 +24,7 @@
             android:layout_height="32dp"
             android:layout_gravity="center"
             android:contentDescription="@null"
+            android:importantForAccessibility="no"
             android:src="@drawable/ic_piggy_happy" />
     </FrameLayout>
 

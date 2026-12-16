@@ -169,7 +169,7 @@ public class WalletsFragment extends Fragment {
             btnDelete.setOnClickListener(v -> {
                 deleteWalletUseCase.execute(walletToEdit.getId());
                 dialog.dismiss();
-                Toast.makeText(requireContext(), "Đã xóa ví: " + walletToEdit.getName(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(requireContext(), getString(R.string.msg_wallet_deleted, walletToEdit.getName()), Toast.LENGTH_SHORT).show();
             });
         }
 
@@ -213,7 +213,7 @@ public class WalletsFragment extends Fragment {
                 try {
                     balance = CurrencyFormatter.toVnd(requireContext(), Double.parseDouble(balanceStr));
                 } catch (NumberFormatException e) {
-                    etBalance.setError("Số dư không hợp lệ");
+                    etBalance.setError(getString(R.string.error_invalid_balance));
                     return;
                 }
             }
@@ -224,11 +224,11 @@ public class WalletsFragment extends Fragment {
                 walletToEdit.setInitialBalance(walletToEdit.getInitialBalance() + balance - walletToEdit.getBalance());
                 walletToEdit.setColorHex(selectedColor[0]);
                 updateWalletUseCase.execute(walletToEdit);
-                Toast.makeText(requireContext(), "Đã cập nhật: " + name, Toast.LENGTH_SHORT).show();
+                Toast.makeText(requireContext(), getString(R.string.msg_wallet_updated, name), Toast.LENGTH_SHORT).show();
             } else {
                 WalletModel newWallet = new WalletModel(0, name, balance, selectedColor[0], "account_balance_wallet");
                 insertWalletUseCase.execute(newWallet);
-                Toast.makeText(requireContext(), "Đã tạo ví: " + name, Toast.LENGTH_SHORT).show();
+                Toast.makeText(requireContext(), getString(R.string.msg_wallet_created, name), Toast.LENGTH_SHORT).show();
             }
             dialog.dismiss();
         });

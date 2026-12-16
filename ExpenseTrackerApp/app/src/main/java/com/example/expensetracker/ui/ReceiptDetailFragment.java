@@ -3,6 +3,7 @@ package com.example.expensetracker.ui;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -95,6 +96,14 @@ public class ReceiptDetailFragment extends Fragment {
     private TextView tvNote;
     private MaterialButton btnBackToCamera;
     private ExecutorService saveImageExecutor;
+    private SharedPreferences currencyPrefs;
+    private final SharedPreferences.OnSharedPreferenceChangeListener currencyListener = (prefs, key) -> {
+        if (CurrencyFormatter.KEY_CURRENCY_SYMBOL.equals(key) || "rate_updated_at".equals(key)) {
+            if (isAdded() && tvAmount != null) {
+                bindViews();
+            }
+        }
+    };
 
     public static ReceiptDetailFragment newInstance(TransactionModel tx) {
         ReceiptDetailFragment fragment = new ReceiptDetailFragment();
@@ -232,6 +241,24 @@ public class ReceiptDetailFragment extends Fragment {
         );
 
         bindViews();
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        if (currencyPrefs == null) {
+            currencyPrefs = requireContext().getSharedPreferences(CurrencyFormatter.PREFS_NAME, Context.MODE_PRIVATE);
+        }
+        currencyPrefs.registerOnSharedPreferenceChangeListener(currencyListener);
+        bindViews();
+    }
+
+    @Override
+    public void onStop() {
+        if (currencyPrefs != null) {
+            currencyPrefs.unregisterOnSharedPreferenceChangeListener(currencyListener);
+        }
+        super.onStop();
     }
 
     private void showMoreOptionsMenu(View anchor) {

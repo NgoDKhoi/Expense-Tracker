@@ -14,7 +14,6 @@ import com.example.expensetracker.ui.AddTransactionFragment;
 import com.example.expensetracker.ui.AiAssistantFragment;
 import com.example.expensetracker.ui.WalletsFragment;
 import com.example.expensetracker.ui.CameraHostFragment;
-import com.example.expensetracker.ui.DashboardFragment;
 import com.example.expensetracker.ui.DashboardOverviewFragment;
 import com.example.expensetracker.ui.HistoryFragment;
 import com.example.expensetracker.ui.LeaderboardFragment;
@@ -53,7 +52,6 @@ public interface AppComponent {
     void inject(AiAssistantFragment fragment);
     void inject(WalletsFragment fragment);
     void inject(CameraHostFragment fragment);
-    void inject(DashboardFragment fragment);
     void inject(DashboardOverviewFragment fragment);
     void inject(HistoryFragment fragment);
     void inject(LeaderboardFragment fragment);

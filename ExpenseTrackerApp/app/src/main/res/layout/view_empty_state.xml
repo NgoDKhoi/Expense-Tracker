@@ -15,7 +15,8 @@
         android:layout_height="64dp"
         android:src="@drawable/ic_note"
         app:tint="@color/text_hint"
-        android:contentDescription="Empty state icon" />
+        android:contentDescription="@null"
+        android:importantForAccessibility="no" />
 
     <TextView
         android:id="@+id/tv_empty_title"

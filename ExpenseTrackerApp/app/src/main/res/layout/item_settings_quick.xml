@@ -16,6 +16,7 @@
         android:layout_width="56dp"
         android:layout_height="56dp"
         android:background="@drawable/bg_settings_quick"
+        android:contentDescription="@null"
         android:importantForAccessibility="no"
         android:padding="16dp"
         app:tint="@color/text_primary" />

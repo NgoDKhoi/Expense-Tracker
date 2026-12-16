@@ -15,6 +15,7 @@
         android:id="@+id/row_icon"
         android:layout_width="22dp"
         android:layout_height="22dp"
+        android:contentDescription="@null"
         android:importantForAccessibility="no"
         app:tint="@color/text_primary" />
 
@@ -45,6 +46,7 @@
         android:layout_width="18dp"
         android:layout_height="18dp"
         android:layout_marginStart="6dp"
+        android:contentDescription="@null"
         android:importantForAccessibility="no"
         android:src="@drawable/ic_set_chevron"
         app:tint="#6E6E6E" />

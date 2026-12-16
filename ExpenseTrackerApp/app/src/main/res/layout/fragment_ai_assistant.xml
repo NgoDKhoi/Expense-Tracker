@@ -33,6 +33,7 @@
             android:layout_marginEnd="20dp"
             android:layout_marginBottom="-1dp"
             android:contentDescription="@null"
+            android:importantForAccessibility="no"
             android:elevation="12dp"
             android:src="@drawable/bg_chat_tail_up" />
 
@@ -84,6 +85,7 @@
                             android:layout_height="24dp"
                             android:layout_gravity="center"
                             android:contentDescription="@null"
+                            android:importantForAccessibility="no"
                             android:src="@drawable/ic_piggy_happy" />
                     </FrameLayout>
 
@@ -126,6 +128,7 @@
                                 android:layout_height="18dp"
                                 android:layout_marginStart="4dp"
                                 android:contentDescription="@null"
+                                android:importantForAccessibility="no"
                                 android:src="@drawable/ic_expand_more"
                                 app:tint="@color/text_secondary" />
                         </LinearLayout>
@@ -206,6 +209,7 @@
                             android:layout_width="14dp"
                             android:layout_height="14dp"
                             android:contentDescription="@null"
+                            android:importantForAccessibility="no"
                             android:src="@drawable/ic_fire_streak" />
 
                         <TextView
@@ -232,6 +236,7 @@
                             android:layout_width="14dp"
                             android:layout_height="14dp"
                             android:contentDescription="@null"
+                            android:importantForAccessibility="no"
                             android:src="@drawable/ic_trophy" />
 
                         <TextView

@@ -43,6 +43,7 @@
                 android:layout_width="46dp"
                 android:layout_height="46dp"
                 android:layout_gravity="center"
+                android:contentDescription="@null"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_person"
                 android:visibility="gone"
@@ -88,6 +89,7 @@
                     android:layout_width="48dp"
                     android:layout_height="48dp"
                     android:background="@drawable/bg_settings_icon_tile"
+                    android:contentDescription="@null"
                     android:importantForAccessibility="no"
                     android:padding="12dp"
                     android:src="@drawable/ic_set_cloud_up"
@@ -172,6 +174,7 @@
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:background="@drawable/bg_settings_quick"
+                android:contentDescription="@null"
                 android:importantForAccessibility="no"
                 android:padding="12dp"
                 android:src="@drawable/ic_set_cloud_check" />
@@ -202,6 +205,7 @@
             <ImageView
                 android:layout_width="18dp"
                 android:layout_height="18dp"
+                android:contentDescription="@null"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_set_chevron"
                 app:tint="#6E6E6E" />
@@ -224,6 +228,7 @@
                 android:layout_width="52dp"
                 android:layout_height="52dp"
                 android:background="@drawable/bg_settings_icon_tile"
+                android:contentDescription="@null"
                 android:importantForAccessibility="no"
                 android:padding="8dp"
                 android:src="@drawable/ic_piggy_happy" />
@@ -255,6 +260,7 @@
             <ImageView
                 android:layout_width="18dp"
                 android:layout_height="18dp"
+                android:contentDescription="@null"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_set_chevron"
                 app:tint="#6E6E6E" />
@@ -308,6 +314,7 @@
                 <ImageView
                     android:layout_width="match_parent"
                     android:layout_height="130dp"
+                    android:contentDescription="@null"
                     android:importantForAccessibility="no"
                     android:scaleType="centerCrop"
                     android:src="@drawable/bg_default_receipt_expense" />
@@ -338,6 +345,7 @@
                     android:layout_width="84dp"
                     android:layout_height="84dp"
                     android:background="@drawable/bg_settings_add_widget"
+                    android:contentDescription="@null"
                     android:importantForAccessibility="no"
                     android:padding="24dp"
                     android:src="@drawable/ic_add"
