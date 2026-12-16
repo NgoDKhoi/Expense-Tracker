@@ -84,6 +84,8 @@ public class GamificationViewModelTest {
     private SharedPreferences.Editor editor;
     private SendAiChatPromptUseCase sendAiChatPromptUseCase;
     private ILeaderboardRepository leaderboardRepository;
+    private IIntentClassifier intentClassifier;
+    private IAnomalyDetector anomalyDetector;
     private MutableLiveData<List<TransactionModel>> transactionsLiveData;
     private long fixedNowMillis;
     private GamificationViewModel viewModel;
@@ -111,15 +113,17 @@ public class GamificationViewModelTest {
         cal.set(Calendar.MILLISECOND, 0);
         fixedNowMillis = cal.getTimeInMillis();
 
-        viewModel = new GamificationViewModel(
-                getAllTransactionsUseCase,
-                authRepository,
-                prefs,
-                sendAiChatPromptUseCase,
-                leaderboardRepository,
-                Runnable::run,
-                () -> fixedNowMillis
-        );
+        intentClassifier = mock(IIntentClassifier.class);
+        when(intentClassifier.getConfidenceThreshold()).thenReturn(0.65f);
+        when(intentClassifier.classify(anyString())).thenReturn(Result.success(
+                new IntentPrediction(FinancialIntent.OUT_OF_SCOPE, 0.90f, 3L, new float[9])
+        ));
+
+        anomalyDetector = mock(IAnomalyDetector.class);
+        when(anomalyDetector.getColdStartMinTransactions()).thenReturn(5);
+        when(anomalyDetector.getPriorCategoryMean(anyString())).thenReturn(50_000.0);
+
+        viewModel = buildMlViewModel(intentClassifier, anomalyDetector);
     }
 
     @Test
@@ -338,8 +342,11 @@ public class GamificationViewModelTest {
 
     @Test
     public void sendChatMessage_usesGeminiReplyWhenConfiguredAndSuccessful() {
+        viewModel.setAiEngineMode(AiEngineMode.CLOUD_GEMINI);
         when(sendAiChatPromptUseCase.isConfigured()).thenReturn(true);
         when(sendAiChatPromptUseCase.execute(anyString(), eq("Phân tích hôm nay")))
+                .thenReturn(Result.success("Heo thấy hôm nay bạn tiêu rất hợp lý!"));
+        when(sendAiChatPromptUseCase.executeConversation(anyString(), anyList(), eq("Phân tích hôm nay")))
                 .thenReturn(Result.success("Heo thấy hôm nay bạn tiêu rất hợp lý!"));
 
         viewModel.sendChatMessage("Phân tích hôm nay");
@@ -355,11 +362,19 @@ public class GamificationViewModelTest {
     }
 
     @Test
-    public void sendChatMessage_fallsBackToSmartLocalAdvisorWhenGeminiUnconfiguredOrFails() {
+    public void sendChatMessage_usesLocalTfliteForStructuredQueriesEvenWhenGeminiFails() {
         transactionsLiveData.setValue(Arrays.asList(
                 expense(daysAgo(0), 65_000.0, "Food"),
                 expense(daysAgo(1), 180_000.0, "Shopping")
         ));
+        when(intentClassifier.classify("🔥 Danh mục tốn nhất"))
+                .thenReturn(Result.success(new IntentPrediction(
+                        FinancialIntent.QUERY_TOP_CATEGORY, 0.94f, 6L, new float[9]
+                )));
+        when(intentClassifier.classify("📊 Phân tích hôm nay"))
+                .thenReturn(Result.success(new IntentPrediction(
+                        FinancialIntent.QUERY_TODAY_SUMMARY, 0.96f, 5L, new float[9]
+                )));
         when(sendAiChatPromptUseCase.isConfigured()).thenReturn(false);
 
         viewModel.sendChatMessage("🔥 Danh mục tốn nhất");
@@ -372,7 +387,7 @@ public class GamificationViewModelTest {
         assertTrue(reply.contains("180,000 ₫"));
 
         when(sendAiChatPromptUseCase.isConfigured()).thenReturn(true);
-        when(sendAiChatPromptUseCase.execute(anyString(), eq("📊 Phân tích hôm nay")))
+        when(sendAiChatPromptUseCase.executeConversation(anyString(), anyList(), eq("📊 Phân tích hôm nay")))
                 .thenReturn(Result.error("HTTP_500", null));
 
         viewModel.sendChatMessage("📊 Phân tích hôm nay");
@@ -568,7 +583,7 @@ public class GamificationViewModelTest {
         ChatHistoryStore store = new ChatHistoryStore(memPrefs);
 
         GamificationViewModel vm1 = new GamificationViewModel(
-                getAllTransactionsUseCase, authRepository, memPrefs, sendAiChatPromptUseCase,
+                getAllTransactionsUseCase, authRepository, memPrefs,
                 leaderboardRepository, walletsUseCase, categoriesUseCase, analyzeUseCase,
                 detectAnomalies, forecastUseCase, formatter, store, Runnable::run, () -> fixedNowMillis
         );
@@ -580,7 +595,7 @@ public class GamificationViewModelTest {
 
         // New ViewModel instance restores conversation from ChatHistoryStore
         GamificationViewModel vm2 = new GamificationViewModel(
-                getAllTransactionsUseCase, authRepository, memPrefs, sendAiChatPromptUseCase,
+                getAllTransactionsUseCase, authRepository, memPrefs,
                 leaderboardRepository, walletsUseCase, categoriesUseCase, analyzeUseCase,
                 detectAnomalies, forecastUseCase, formatter, store, Runnable::run, () -> fixedNowMillis
         );
@@ -617,7 +632,6 @@ public class GamificationViewModelTest {
                 getAllTransactionsUseCase,
                 authRepository,
                 prefs,
-                sendAiChatPromptUseCase,
                 leaderboardRepository,
                 walletsUseCase,
                 categoriesUseCase,
@@ -625,6 +639,7 @@ public class GamificationViewModelTest {
                 detectAnomalies,
                 forecastUseCase,
                 formatter,
+                null,
                 Runnable::run,
                 () -> fixedNowMillis
         );

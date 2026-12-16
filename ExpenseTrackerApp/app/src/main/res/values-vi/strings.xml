@@ -203,6 +203,36 @@
     <string name="dialog_add_friend_title">Kết bạn qua @username</string>
     <string name="dialog_add_friend_hint">\@username (VD: \@thanhtruc)</string>
     <string name="msg_friend_added">Đã thêm %1$s vào danh sách Bạn bè</string>
+
+    <!-- Phase 4.3c: Dashboard Analytics, CSV Export, Categories & Currency -->
+    <string name="cd_dashboard_settings">Cài đặt nhanh</string>
+    <string name="label_net_savings_positive">Tiết kiệm ròng: +%1$s</string>
+    <string name="label_net_savings_negative">Tiết kiệm ròng: -%1$s</string>
+    <string name="chart_mode_pie">Tỷ trọng</string>
+    <string name="chart_mode_bar">Xu hướng</string>
+    <string name="chart_legend_income">Thu nhập</string>
+    <string name="chart_legend_expense">Chi tiêu</string>
+    <string name="dialog_quick_settings_title">Cài đặt nhanh</string>
+    <string name="action_change_currency">Đổi đơn vị tiền tệ (₫ / $ / €)</string>
+    <string name="action_manage_categories">Quản lý Danh mục</string>
+    <string name="dialog_currency_title">Chọn đơn vị tiền tệ</string>
+    <string name="currency_option_vnd">₫ — Việt Nam Đồng</string>
+    <string name="currency_option_usd">$ — Đô la Mỹ</string>
+    <string name="currency_option_eur">€ — Euro</string>
+    <string name="msg_currency_updated">Đã đổi đơn vị tiền tệ sang %1$s</string>
+    <!-- %1$s option label, %2$s symbol, %3$s VND amount, %4$s date or "estimated" -->
+    <string name="currency_rate_line">%1$s\n1 %2$s = %3$s (%4$s)</string>
+    <string name="currency_rate_estimated">tỉ giá ước tính</string>
+    <string name="dialog_manage_categories_title">Quản lý Danh mục</string>
+    <string name="action_add_category">+ Thêm danh mục</string>
+    <string name="msg_default_category_protected">Danh mục mặc định không thể xoá</string>
+    <string name="dialog_delete_category_title">Xoá danh mục \"%1$s\"?</string>
+    <string name="dialog_delete_category_message">Danh mục này sẽ bị xoá khỏi danh sách chọn nhanh. Các giao dịch cũ vẫn được giữ nguyên.</string>
+    <string name="msg_category_deleted">Đã xoá danh mục: %1$s</string>
+    <string name="btn_export_csv">Xuất CSV</string>
+    <string name="msg_export_csv_empty">Không có giao dịch nào để xuất</string>
+    <string name="msg_export_csv_failed">Không thể xuất file CSV</string>
+    <string name="chooser_share_csv">Chia sẻ báo cáo CSV</string>
     <string name="cd_edit_receipt">Sửa giao dịch</string>
     <string name="msg_transaction_updated">Đã cập nhật giao dịch</string>
     <string name="label_change_photo">Đổi ảnh</string>

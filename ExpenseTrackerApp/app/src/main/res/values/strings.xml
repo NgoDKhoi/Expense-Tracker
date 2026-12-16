@@ -206,33 +206,33 @@
 
     <!-- Phase 4.3c: Dashboard Analytics, CSV Export, Categories & Currency -->
     <string name="cd_dashboard_settings">Quick Settings</string>
-    <string name="label_net_savings_positive">Tiết kiệm ròng: +%1$s</string>
-    <string name="label_net_savings_negative">Tiết kiệm ròng: -%1$s</string>
-    <string name="chart_mode_pie">Tỷ trọng</string>
-    <string name="chart_mode_bar">Xu hướng</string>
-    <string name="chart_legend_income">Thu nhập</string>
-    <string name="chart_legend_expense">Chi tiêu</string>
-    <string name="dialog_quick_settings_title">Cài đặt nhanh</string>
-    <string name="action_change_currency">Đổi đơn vị tiền tệ (₫ / $ / €)</string>
-    <string name="action_manage_categories">Quản lý Danh mục</string>
-    <string name="dialog_currency_title">Chọn đơn vị tiền tệ</string>
-    <string name="currency_option_vnd">₫ — Việt Nam Đồng</string>
+    <string name="label_net_savings_positive">Net savings: +%1$s</string>
+    <string name="label_net_savings_negative">Net savings: -%1$s</string>
+    <string name="chart_mode_pie">Breakdown</string>
+    <string name="chart_mode_bar">Trend</string>
+    <string name="chart_legend_income">Income</string>
+    <string name="chart_legend_expense">Expense</string>
+    <string name="dialog_quick_settings_title">Quick Settings</string>
+    <string name="action_change_currency">Change Currency (₫ / $ / €)</string>
+    <string name="action_manage_categories">Manage Categories</string>
+    <string name="dialog_currency_title">Select Currency</string>
+    <string name="currency_option_vnd">₫ — Vietnamese Dong</string>
     <string name="currency_option_usd">$ — US Dollar</string>
     <string name="currency_option_eur">€ — Euro</string>
-    <string name="msg_currency_updated">Đã đổi đơn vị tiền tệ sang %1$s</string>
+    <string name="msg_currency_updated">Currency changed to %1$s</string>
     <!-- %1$s option label, %2$s symbol, %3$s VND amount, %4$s date or "estimated" -->
     <string name="currency_rate_line">%1$s\n1 %2$s = %3$s (%4$s)</string>
-    <string name="currency_rate_estimated">tỉ giá ước tính</string>
-    <string name="dialog_manage_categories_title">Quản lý Danh mục</string>
-    <string name="action_add_category">+ Thêm danh mục</string>
-    <string name="msg_default_category_protected">Danh mục mặc định không thể xoá</string>
-    <string name="dialog_delete_category_title">Xoá danh mục \"%1$s\"?</string>
-    <string name="dialog_delete_category_message">Danh mục này sẽ bị xoá khỏi danh sách chọn nhanh. Các giao dịch cũ vẫn được giữ nguyên.</string>
-    <string name="msg_category_deleted">Đã xoá danh mục: %1$s</string>
-    <string name="btn_export_csv">Xuất CSV</string>
-    <string name="msg_export_csv_empty">Không có giao dịch nào để xuất</string>
-    <string name="msg_export_csv_failed">Không thể xuất file CSV</string>
-    <string name="chooser_share_csv">Chia sẻ báo cáo CSV</string>
+    <string name="currency_rate_estimated">estimated rate</string>
+    <string name="dialog_manage_categories_title">Manage Categories</string>
+    <string name="action_add_category">+ Add Category</string>
+    <string name="msg_default_category_protected">Default categories cannot be deleted</string>
+    <string name="dialog_delete_category_title">Delete category \"%1$s\"?</string>
+    <string name="dialog_delete_category_message">This category will be removed from the quick-pick list. Existing transactions will remain untouched.</string>
+    <string name="msg_category_deleted">Deleted category: %1$s</string>
+    <string name="btn_export_csv">Export CSV</string>
+    <string name="msg_export_csv_empty">No transactions available to export</string>
+    <string name="msg_export_csv_failed">Could not export CSV file</string>
+    <string name="chooser_share_csv">Share CSV report</string>
     <string name="cd_edit_receipt">Edit transaction</string>
     <string name="msg_transaction_updated">Transaction updated</string>
     <string name="label_change_photo">Change photo</string>
@@ -257,124 +257,124 @@
     <string name="cd_close_ai_chat">Close AI chat</string>
     <string name="cd_toggle_piggy_details">Toggle Piggy status and budget</string>
     <!-- Home-screen widget -->
-    <string name="widget_description">Ảnh hóa đơn mới nhất, tổng chi hôm nay và nút chụp nhanh</string>
-    <string name="widget_photo_desc">Ảnh hóa đơn mới nhất</string>
-    <string name="widget_camera_desc">Chụp hóa đơn mới</string>
-    <string name="widget_today_placeholder">Hôm nay: 0 ₫</string>
+    <string name="widget_description">Latest receipt photo, today\'s total spend, and quick capture button</string>
+    <string name="widget_photo_desc">Latest receipt photo</string>
+    <string name="widget_camera_desc">Snap new receipt</string>
+    <string name="widget_today_placeholder">Today: 0 ₫</string>
     <!-- %1$s spent today, %2$s daily limit -->
-    <string name="widget_today_with_limit">Hôm nay: %1$s / %2$s</string>
-    <string name="widget_empty_title">Chưa có giao dịch</string>
-    <string name="widget_empty_desc">Chạm nút camera để ghi khoản đầu tiên</string>
+    <string name="widget_today_with_limit">Today: %1$s / %2$s</string>
+    <string name="widget_empty_title">No transactions yet</string>
+    <string name="widget_empty_desc">Tap the camera button to log your first expense</string>
     <!-- Settings sheet (Locket-style) -->
-    <string name="settings_guest_title">Chế độ khách</string>
-    <string name="settings_guest_desc">Dữ liệu chỉ nằm trên máy này</string>
-    <string name="settings_guest_cta_title">Sao lưu chi tiêu và ảnh hóa đơn</string>
-    <string name="settings_guest_cta_desc">Đăng nhập để không mất dữ liệu và dùng trên nhiều máy</string>
-    <string name="settings_quick_sync">Đồng bộ</string>
-    <string name="settings_quick_csv">Xuất CSV</string>
-    <string name="settings_quick_widget">Thêm widget</string>
-    <string name="settings_quick_share">Chia sẻ app</string>
-    <string name="settings_backup_ok">Đã sao lưu</string>
+    <string name="settings_guest_title">Guest mode</string>
+    <string name="settings_guest_desc">Data is stored only on this device</string>
+    <string name="settings_guest_cta_title">Back up expenses and receipt photos</string>
+    <string name="settings_guest_cta_desc">Sign in to keep your data safe and sync across devices</string>
+    <string name="settings_quick_sync">Sync</string>
+    <string name="settings_quick_csv">Export CSV</string>
+    <string name="settings_quick_widget">Add widget</string>
+    <string name="settings_quick_share">Share app</string>
+    <string name="settings_backup_ok">Backed up</string>
     <!-- %d changes not backed up yet -->
-    <string name="settings_backup_pending">%d thay đổi chưa sao lưu</string>
-    <string name="settings_backup_never">Chưa đồng bộ lần nào</string>
-    <!-- %s relative time, e.g. "2 phút trước" -->
-    <string name="settings_backup_detail">Đồng bộ %s · cả ảnh hóa đơn</string>
-    <string name="settings_backup_tap">Chạm để đồng bộ ngay</string>
+    <string name="settings_backup_pending">%d unsynced changes</string>
+    <string name="settings_backup_never">Never synced yet</string>
+    <!-- %s relative time, e.g. "2 minutes ago" -->
+    <string name="settings_backup_detail">Synced %s · including receipt photos</string>
+    <string name="settings_backup_tap">Tap to sync now</string>
     <!-- %d streak days -->
-    <string name="settings_piggy_title">Heo ảo · chuỗi %d ngày</string>
+    <string name="settings_piggy_title">Virtual Piggy · %d-day streak</string>
     <!-- %1$s spent today, %2$s daily limit -->
-    <string name="settings_piggy_detail">Hôm nay đã chi %1$s / %2$s</string>
-    <string name="settings_section_widget">Widget màn hình chính</string>
-    <string name="settings_widget_howto">Cách thêm</string>
-    <string name="settings_widget_preview">Hóa đơn mới nhất</string>
-    <string name="settings_widget_add">Thêm ra màn hình</string>
-    <string name="settings_widget_howto_title">Thêm widget ra màn hình chính</string>
-    <string name="settings_widget_howto_steps">1. Giữ tay lên chỗ trống ở màn hình chính.
-2. Chọn "Widgets" (Tiện ích).
-3. Tìm "Expense Tracker", giữ và kéo widget ra màn hình.
+    <string name="settings_piggy_detail">Spent today %1$s / %2$s</string>
+    <string name="settings_section_widget">Home-screen widget</string>
+    <string name="settings_widget_howto">How to add</string>
+    <string name="settings_widget_preview">Latest receipt</string>
+    <string name="settings_widget_add">Add to home screen</string>
+    <string name="settings_widget_howto_title">Add widget to home screen</string>
+    <string name="settings_widget_howto_steps">1. Long-press an empty space on your home screen.
+2. Select "Widgets".
+3. Find "Expense Tracker", hold and drag the widget to your home screen.
 
-Widget hiện ảnh hóa đơn mới nhất, tổng chi hôm nay và nút chụp nhanh.</string>
-    <string name="settings_section_spending">Chi tiêu</string>
-    <string name="settings_row_currency">Đơn vị tiền tệ</string>
-    <string name="settings_row_daily_limit">Hạn mức chi mỗi ngày</string>
-    <string name="settings_row_categories">Danh mục</string>
-    <string name="settings_row_export">Xuất dữ liệu (CSV)</string>
-    <string name="settings_section_account">Tài khoản</string>
-    <string name="settings_row_name">Đổi tên hiển thị</string>
-    <string name="settings_row_password">Đổi mật khẩu</string>
+The widget shows your latest receipt photo, today\'s spending, and a quick capture button.</string>
+    <string name="settings_section_spending">Spending</string>
+    <string name="settings_row_currency">Currency</string>
+    <string name="settings_row_daily_limit">Daily spending limit</string>
+    <string name="settings_row_categories">Categories</string>
+    <string name="settings_row_export">Export data (CSV)</string>
+    <string name="settings_section_account">Account</string>
+    <string name="settings_row_name">Change display name</string>
+    <string name="settings_row_password">Change password</string>
     <string name="settings_row_email">Email</string>
-    <string name="settings_section_support">Hỗ trợ</string>
-    <string name="settings_row_report">Báo lỗi</string>
-    <string name="settings_row_suggest">Góp ý tính năng</string>
-    <string name="settings_section_about">Giới thiệu</string>
-    <string name="settings_row_share">Chia sẻ ứng dụng</string>
-    <string name="settings_row_version">Phiên bản</string>
-    <string name="settings_row_sign_out">Đăng xuất</string>
-    <string name="settings_name_hint">Tên hiển thị</string>
-    <string name="settings_password_new">Mật khẩu mới</string>
-    <string name="settings_password_confirm">Nhập lại mật khẩu mới</string>
-    <string name="settings_name_updated">Đã đổi tên hiển thị</string>
-    <string name="settings_password_updated">Đã đổi mật khẩu</string>
-    <string name="settings_share_text">Mình đang dùng Expense Tracker để ghi chi tiêu bằng ảnh, kiểu Locket. Thử xem!</string>
-    <string name="settings_report_subject">[Expense Tracker] Báo lỗi</string>
-    <string name="settings_suggest_subject">[Expense Tracker] Góp ý tính năng</string>
+    <string name="settings_section_support">Support</string>
+    <string name="settings_row_report">Report a bug</string>
+    <string name="settings_row_suggest">Suggest a feature</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_row_share">Share app</string>
+    <string name="settings_row_version">Version</string>
+    <string name="settings_row_sign_out">Sign out</string>
+    <string name="settings_name_hint">Display name</string>
+    <string name="settings_password_new">New password</string>
+    <string name="settings_password_confirm">Confirm new password</string>
+    <string name="settings_name_updated">Display name updated</string>
+    <string name="settings_password_updated">Password updated</string>
+    <string name="settings_share_text">I\'m using Expense Tracker to snap and track expenses Locket-style. Give it a try!</string>
+    <string name="settings_report_subject">[Expense Tracker] Bug Report</string>
+    <string name="settings_suggest_subject">[Expense Tracker] Feature Suggestion</string>
     <!-- %1$s app version, %2$s Android version, %3$s device model -->
     <string name="settings_report_body">
 
 ---
-Phiên bản app: %1$s
+App version: %1$s
 Android: %2$s
-Thiết bị: %3$s</string>
-    <string name="settings_no_email_app">Máy chưa có ứng dụng email</string>
+Device: %3$s</string>
+    <string name="settings_no_email_app">No email app installed on this device</string>
     <!-- Address that receives bug reports and suggestions; empty = the user picks the recipient. -->
-    <string name="support_email" translatable="false"></string>
-    <string name="settings_saving">Đang lưu…</string>
+    <string name="support_email" translatable="false">khoi123719@gmail.com</string>
+    <string name="settings_saving">Saving…</string>
 
     <!-- Phase 5.3: On-device AI Tone, Engine Settings & Dashboard Insights -->
     <string name="ai_tone_genz">GenZ</string>
-    <string name="ai_tone_savage">Gắt</string>
-    <string name="ai_tone_formal">Chuẩn</string>
+    <string name="ai_tone_savage">Roast</string>
+    <string name="ai_tone_formal">Formal</string>
     <string name="ai_engine_pill_local">⚡ Local AI</string>
     <string name="ai_engine_pill_hybrid">🤝 Hybrid AI</string>
     <string name="ai_engine_pill_cloud">☁️ Cloud AI</string>
-    <string name="ai_engine_settings_hint">Vào Tài khoản → Cài đặt → Chế độ trợ lý AI để chuyển đổi Hybrid / Local / Cloud</string>
-    <string name="settings_row_ai_engine">Chế độ trợ lý AI</string>
-    <string name="ai_engine_dialog_title">Chọn chế độ trợ lý AI</string>
-    <string name="ai_engine_mode_local_label">Local TFLite (Offline 100%)</string>
-    <string name="ai_engine_mode_hybrid_label">Hybrid (Mặc định)</string>
+    <string name="ai_engine_settings_hint">Go to Account → Settings → AI Assistant Mode to switch Hybrid / Local / Cloud</string>
+    <string name="settings_row_ai_engine">AI Assistant Mode</string>
+    <string name="ai_engine_dialog_title">Select AI Assistant Mode</string>
+    <string name="ai_engine_mode_local_label">Local TFLite (100% Offline)</string>
+    <string name="ai_engine_mode_hybrid_label">Hybrid (Default)</string>
     <string name="ai_engine_mode_cloud_label">Gemini Cloud</string>
-    <string name="ai_engine_mode_local_desc">100% mô hình TFLite &amp; Small-Talk trên máy, 0 gọi Gemini API</string>
-    <string name="ai_engine_mode_hybrid_desc">Số liệu chạy Local TFLite (&lt;1ms), tâm sự/hỏi mở dùng Gemini nhớ mạch chat</string>
-    <string name="ai_engine_mode_cloud_desc">Ưu tiên Gemini Cloud Multi-turn nếu có mạng &amp; API key</string>
-    <string name="ai_engine_mode_updated">Đã chuyển sang chế độ: %1$s</string>
-    <string name="chip_prompt_anomaly">🚨 Bất thường</string>
-    <string name="chip_prompt_anomaly_query">Kiểm tra giao dịch bất thường gần đây</string>
-    <string name="chip_prompt_forecast">🔮 Dự báo tháng</string>
-    <string name="chip_prompt_forecast_query">Dự báo chi tiêu cuối tháng này</string>
-    <string name="chip_prompt_food_suggest">🍜 Tối nay ăn gì?</string>
-    <string name="chip_prompt_food_suggest_query">Tối nay ăn gì cho hợp túi tiền nhỉ?</string>
-    <string name="chip_prompt_buy_advice">🛍️ Có nên mua?</string>
-    <string name="chip_prompt_buy_advice_query">Có nên tự thưởng mua một món 150k hôm nay không?</string>
-    <string name="cd_clear_chat">Làm mới cuộc trò chuyện</string>
-    <string name="dialog_clear_chat_title">Làm mới cuộc trò chuyện?</string>
-    <string name="dialog_clear_chat_message">Toàn bộ lịch sử trò chuyện với Heo trên máy sẽ được xóa để bắt đầu mạch mới.</string>
-    <string name="action_clear_chat">Làm mới</string>
-    <string name="msg_chat_cleared">Đã làm mới cuộc trò chuyện</string>
+    <string name="ai_engine_mode_local_desc">100% on-device TFLite &amp; Small-Talk, 0 Gemini API calls</string>
+    <string name="ai_engine_mode_hybrid_desc">Metrics run Local TFLite (&lt;1ms), casual chat uses multi-turn Gemini</string>
+    <string name="ai_engine_mode_cloud_desc">Prefer multi-turn Gemini Cloud when online with an API key</string>
+    <string name="ai_engine_mode_updated">Switched mode to: %1$s</string>
+    <string name="chip_prompt_anomaly">🚨 Anomalies</string>
+    <string name="chip_prompt_anomaly_query">Check any unusual transactions recently</string>
+    <string name="chip_prompt_forecast">🔮 Month forecast</string>
+    <string name="chip_prompt_forecast_query">Forecast my month-end spending</string>
+    <string name="chip_prompt_food_suggest">🍜 Dinner ideas?</string>
+    <string name="chip_prompt_food_suggest_query">What should I eat tonight within budget?</string>
+    <string name="chip_prompt_buy_advice">🛍️ Should I buy?</string>
+    <string name="chip_prompt_buy_advice_query">Should I buy something worth $6 today?</string>
+    <string name="cd_clear_chat">Clear conversation</string>
+    <string name="dialog_clear_chat_title">Clear conversation?</string>
+    <string name="dialog_clear_chat_message">All local Piggy chat history on this device will be cleared to start fresh.</string>
+    <string name="action_clear_chat">Clear</string>
+    <string name="msg_chat_cleared">Conversation cleared</string>
 
-    <string name="dashboard_ai_insights_title">⚡ Phân tích AI Offline</string>
-    <string name="insights_baseline_cold_start">Chuẩn chung (&lt;5 GD)</string>
-    <string name="insights_baseline_personalized">Đã cá nhân hóa</string>
-    <string name="insights_forecast_headline">Dự báo: %1$s / %2$s</string>
-    <string name="insights_forecast_status_safe">An toàn</string>
-    <string name="insights_forecast_status_warning">Cảnh báo</string>
-    <string name="insights_forecast_status_over">Vượt ngân sách</string>
-    <string name="insights_anomaly_safe_badge">✅ An toàn</string>
-    <string name="insights_anomaly_safe_comment">Chưa phát hiện giao dịch bất thường nào trong 30 ngày gần đây.</string>
+    <string name="dashboard_ai_insights_title">⚡ Offline AI Insights</string>
+    <string name="insights_baseline_cold_start">General baseline (&lt;5 TXs)</string>
+    <string name="insights_baseline_personalized">Personalized</string>
+    <string name="insights_forecast_headline">Forecast: %1$s / %2$s</string>
+    <string name="insights_forecast_status_safe">Safe</string>
+    <string name="insights_forecast_status_warning">Warning</string>
+    <string name="insights_forecast_status_over">Over budget</string>
+    <string name="insights_anomaly_safe_badge">✅ Safe</string>
+    <string name="insights_anomaly_safe_comment">No unusual transactions detected in the last 30 days.</string>
     <string name="insights_anomaly_alert_badge">⚠️ %1$d/100 • %2$s</string>
-    <string name="insights_reason_late_night">Chi tiêu khuya</string>
-    <string name="insights_reason_over_limit">Vượt hạn mức ngày</string>
-    <string name="insights_reason_burst">Tần suất dồn dập</string>
-    <string name="insights_reason_spike">Tăng đột biến danh mục</string>
-    <string name="insights_reason_normal">Bình thường</string>
+    <string name="insights_reason_late_night">Late-night spend</string>
+    <string name="insights_reason_over_limit">Over daily cap</string>
+    <string name="insights_reason_burst">Burst frequency</string>
+    <string name="insights_reason_spike">Category spike</string>
+    <string name="insights_reason_normal">Normal</string>
 </resources>
